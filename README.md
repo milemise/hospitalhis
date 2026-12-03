@@ -1,399 +1,211 @@
-# 🏥 HisHospitales – Sistema de Gestión Hospitalaria (HIS)
+# HIS – Sistema de Gestión Hospitalaria
 
-Este proyecto es una aplicación web integral (HIS) diseñada para optimizar la gestión de pacientes, internaciones e infraestructura en un entorno hospitalario. Su objetivo principal es mejorar la eficiencia operativa y la administración de recursos mediante una interfaz moderna, implementando el flujo completo de atención desde la admisión hasta el alta clínica.
+Aplicación web para gestionar pacientes, admisiones, camas, evaluaciones clínicas, altas, turnos y usuarios con distintos roles. Proyecto integrador de **Programación Web II**.
 
-Proyecto final integrador para **Programación Web II**.
+## Tecnologías y arquitectura
 
-La aplicación está construida con Node.js, Express, Pug y PostgreSQL. Las vistas se generan en el servidor y se entregan al navegador como HTML.
-Tabla de contenidos
-- Alcance funcional
-- Tecnologías
-- Arquitectura
-- Estructura del proyecto
-- Modelo de datos
-- Roles y permisos
-- Requisitos
-- Instalación y ejecución
-- Variables de entorno
-- Cuentas de evaluación
-- Rutas y endpoints principales
-- Seguridad
-- Pruebas
-- Despliegue
-- Alcance y consideraciones
-Alcance funcional
-Pacientes e historia clínica
-- Alta, consulta, actualización y baja lógica de pacientes.
-- Registro de datos personales, documento, contacto, obra social, grupo sanguíneo, alergias y medicación habitual.
-- Consulta de historia clínica longitudinal, internaciones, consultas, evaluaciones y altas.
-- Identificación provisoria de personas ingresadas por emergencia cuando todavía no se dispone de sus datos confirmados.
-Admisiones e internaciones
-- Registro de internaciones programadas y de emergencia.
-- Selección de pacientes existentes o registro de una ficha provisoria.
-- Asignación y reasignación de camas.
-- Validación de disponibilidad, estado de higiene, capacidad de la habitación y compatibilidad de sexo en habitaciones compartidas.
-- Modificación y cancelación de admisiones.
-- Registro histórico de asignaciones y liberaciones de camas.
-Infraestructura y camas
-- Administración de alas, habitaciones y camas.
-- Configuración del tipo de habitación y de la restricción de sexo correspondiente.
-- Estados operativos de las camas: libre, ocupada, en limpieza y fuera de servicio.
-- Consulta de ocupación y disponibilidad.
-- Cambio de estados mediante operaciones validadas en el servidor.
-- Historial de asignaciones asociado a las internaciones.
-Atención clínica
-- Registro de evaluaciones médicas vinculadas con una internación.
-- Anamnesis, motivo de evolución, antecedentes, examen físico, signos vitales, diagnóstico, estudios y procedimientos, pronóstico, seguimiento y plan terapéutico.
-- Registro de controles de enfermería, signos vitales, valoración del dolor, observaciones e intervenciones.
-- Consulta de las evaluaciones médicas y de enfermería en la historia clínica.
-- Registro de altas con diagnóstico final, epicrisis, tratamiento e indicaciones posteriores.
-Turnos
-- Alta, consulta, modificación y cancelación de turnos.
-- Asociación de pacientes y profesionales médicos.
-- Validación de pacientes y médicos activos.
-- Prevención de reservas duplicadas para un mismo profesional en el mismo horario.
-- Visualización de agenda mediante FullCalendar.
-Búsqueda y navegación
-- Búsqueda de pacientes, médicos, usuarios, admisiones, turnos, evaluaciones, camas y altas.
-- Sugerencias de búsqueda mientras se escribe, mediante solicitudes asíncronas al servidor.
-- Filtros combinables en los listados que los contemplan.
-- Paginación del lado del servidor o mediante el mecanismo de paginación del controlador, con 10 elementos por página.
-- Conservación de filtros y búsqueda al navegar entre páginas.
-Tecnologías
-Tecnología / biblioteca	Uso en el sistema
-Node.js	Entorno de ejecución del servidor.
-Express 5	Servidor HTTP, rutas y middleware.
-Pug	Plantillas HTML renderizadas en el servidor.
-Bootstrap	Componentes, grillas y diseño adaptable.
-CSS	Estilos propios y tema visual del HIS.
-JavaScript nativo	Interacciones del navegador, formularios y búsquedas asíncronas.
-PostgreSQL	Motor de base de datos relacional.
-pg	Driver de PostgreSQL utilizado por Sequelize.
-Sequelize 6	ORM para mapear modelos, asociaciones y consultas.
-Passport / Passport Local	Autenticación mediante correo electrónico y contraseña.
-express-session	Administración de sesiones de usuario.
-connect-session-sequelize	Persistencia de sesiones en PostgreSQL.
-bcryptjs	Hash de contraseñas y comparación durante el inicio de sesión.
-Helmet	Configuración de encabezados HTTP de seguridad.
-express-rate-limit	Limitación de intentos de inicio de sesión.
-connect-flash	Mensajes temporales de éxito y error.
-dotenv	Carga de configuración desde variables de entorno.
-Font Awesome	Iconografía de la interfaz, cargada desde CDN.
-FullCalendar 6.1.8	Visualización de la agenda de turnos, cargada desde CDN.
-Jest	Pruebas automatizadas.
+- **Servidor:** Node.js + Express.
+- **Vistas:** Pug renderizado completamente del lado del servidor (SSR).
+- **Interfaz:** Bootstrap, Font Awesome, CSS y JavaScript nativo; FullCalendar para la agenda.
+- **Persistencia:** PostgreSQL mediante Sequelize.
+- **Autenticación:** Passport Local, sesiones Express y contraseñas con bcryptjs.
+- **Autorización:** control de acceso por roles (administrador, recepción, médico y enfermería).
 
+No utiliza React, Vue, Angular ni otro framework SPA.
 
-La aplicación utiliza renderizado del lado del servidor (SSR). No utiliza React, Vue ni Angular.
-Arquitectura
-El proyecto sigue una organización basada en el patrón Modelo–Vista–Controlador (MVC):
-- Modelo: representa las entidades del dominio y permite consultar o modificar los datos mediante Sequelize.
-- Vista: plantillas Pug que generan el HTML presentado al usuario.
-- Controlador: recibe las solicitudes, valida los datos, coordina las operaciones y selecciona la vista o respuesta correspondiente.
-- Rutas: definen las URL, los métodos HTTP y los middleware de autenticación/autorización que se ejecutan antes del controlador.
-- Servicios: encapsulan reglas de negocio reutilizadas, como disponibilidad, asignación y cambios de estado de camas.
-Flujo de una solicitud
-Navegador
-   │  Solicitud HTTP
-   ▼
-Express Router
-   │  Middleware de autenticación y permisos
-   ▼
-Controlador
-   │  Reglas de negocio / servicios
-   ▼
-Modelos Sequelize
-   │  Consultas SQL mediante el driver pg
-   ▼
-PostgreSQL
-   │  Datos recuperados o confirmación de escritura
-   ▼
-Controlador
-   │  res.render() / res.redirect() / res.json()
-   ▼
-Vista Pug o respuesta JSON
-   │
-   ▼
-Navegador
-Las operaciones que modifican datos sensibles —por ejemplo, admisiones, traslados y altas— utilizan transacciones para confirmar la operación completa o revertirla ante un error.
-Renderizado del lado del servidor
-Cuando el navegador solicita una página, Express ejecuta la ruta correspondiente. El controlador consulta los modelos y entrega los datos a una plantilla Pug mediante res.render(). Pug genera el HTML en el servidor y Express lo envía al navegador.
+## Requisitos previos
 
-Las interacciones que necesitan datos parciales, como las sugerencias de búsqueda o la consulta de camas compatibles, utilizan endpoints internos que responden en JSON.
-Estructura del proyecto
-.
-├── app.js                         # Configuración e inicio de Express
-├── package.json                  # Dependencias y scripts npm
-├── package-lock.json             # Versiones bloqueadas de dependencias
-├── .env.sample                   # Ejemplo de variables de entorno
-├── .gitignore                    # Archivos excluidos de Git
-├── hospital.sql                  # Backup de PostgreSQL con datos de evaluación
-│
-├── config/
-│   ├── db.js                     # Conexión usada por el almacén de sesiones
-│   └── passport.js               # Estrategia Local y serialización de usuarios
-│
-├── controllers/                  # Lógica de los módulos
-│   ├── admisionesController.js
-│   ├── alaController.js
-│   ├── altaController.js
-│   ├── busquedaController.js
-│   ├── camaController.js
-│   ├── evaluacionController.js
-│   ├── habitacionController.js
-│   ├── medicoController.js
-│   ├── pacienteController.js
-│   └── turnoController.js
-│
-├── middlewares/
-│   └── authMiddleware.js         # Autenticación y autorización por rol
-│
-├── models/                       # Modelos Sequelize y asociaciones
-│   ├── index.js                  # Inicialización y relaciones
-│   ├── sequelize.js              # Conexión de los modelos de negocio
-│   ├── admision.js
-│   ├── ala.js
-│   ├── alta.js
-│   ├── asignacionCama.js
-│   ├── cama.js
-│   ├── Consulta.js
-│   ├── especialidad.js
-│   ├── evaluacion.js
-│   ├── habitacion.js
-│   ├── medico.js
-│   ├── obraSocial.js
-│   ├── paciente.js
-│   ├── turno.js
-│   └── usuario.js
-│
-├── routes/                       # Definición de rutas HTTP
-├── services/                     # Reglas de negocio reutilizables
-│   ├── asignacionCamaService.js
-│   ├── camasFilterService.js
-│   ├── estadoCamaService.js
-│   └── identidadProvisoriaService.js
-│
-├── utils/
-│   ├── navigation.js             # Retornos internos seguros
-│   └── pagination.js             # Paginación de listados
-│
-├── views/                        # Plantillas Pug
-│   ├── admisiones/
-│   ├── ala/
-│   ├── altas/
-│   ├── auth/
-│   ├── camas/
-│   ├── evaluaciones/
-│   ├── habitaciones/
-│   ├── medicos/
-│   ├── pacientes/
-│   ├── partials/
-│   ├── turnos/
-│   ├── usuarios/
-│   ├── layout.pug
-│   └── ...
-│
-├── public/                       # Recursos estáticos
-│   ├── css/
-│   ├── images/
-│   └── js/
-│       ├── admisionesNueva.js
-│       └── live-search.js
-│
-├── __tests__/                    # Pruebas automatizadas Jest
-├── docs/
-│   ├── DER_HIS_PostgreSQL.png    # Diagrama entidad-relación
-│   └── DER_HIS_PostgreSQL.svg
-│
-└── vercel.json                   # Configuración de despliegue Vercel
-Modelo de datos
-El sistema utiliza una base de datos relacional PostgreSQL. El backup hospital.sql contiene 15 tablas principales, sus claves, relaciones, secuencias y datos de evaluación.
-Diagrama entidad-relación
-
-[Ver diagrama en formato SVG](docs/DER_HIS_PostgreSQL.svg)
-Entidades principales
-Tabla	Responsabilidad
-pacientes	Datos personales, identificación, contacto, obra social y antecedentes básicos.
-obras_sociales	Catálogo de coberturas médicas.
-admisiones	Internaciones, fechas, motivo, estado y cama asignada.
-evaluaciones	Evaluaciones médicas y controles de enfermería asociados a una internación.
-consultas	Consultas registradas para un paciente.
-altas	Diagnóstico final, epicrisis, tratamiento e indicaciones al alta.
-medicos	Datos de profesionales médicos.
-especialidad	Catálogo de especialidades médicas.
-turnos	Agenda de pacientes y profesionales.
-ala	Sectores o alas del hospital.
-habitaciones	Habitaciones, tipo y restricción de sexo.
-cama	Camas, estado operativo y reserva individual.
-asignacion_cama	Historial de asignación y liberación de camas.
-usuarios	Cuentas de acceso, hash de contraseña y rol.
-sessions	Sesiones persistidas del sistema de autenticación.
-
-
-Relaciones principales
-- ala 1:N habitaciones.
-- habitaciones 1:N cama.
-- obras_sociales 1:N pacientes.
-- pacientes 1:N admisiones, consultas, evaluaciones y turnos.
-- admisiones 1:N evaluaciones.
-- admisiones 1:N asignacion_cama.
-- cama 1:N asignacion_cama.
-- especialidad 1:N medicos.
-- medicos 1:N evaluaciones, altas y turnos.
-- admisiones 1:1 altas, respaldada por la restricción única sobre altas.id_admision.
-Claves: PK identifica cada registro; FK relaciona registros entre tablas; UQ representa una restricción de unicidad.
-
-La tabla sessions no tiene una clave foránea declarada hacia usuarios. En consultas, el campo profesional se almacena como texto y no como FK a medicos.
-Acceso a PostgreSQL mediante Sequelize
-Los modelos de negocio utilizan models/sequelize.js; las asociaciones se declaran en models/index.js. El driver pg realiza la comunicación con PostgreSQL a través de Sequelize.
-
-El almacén de sesiones utiliza una instancia Sequelize independiente, configurada en config/db.js. Esta separación permite conservar los nombres createdAt y updatedAt de la tabla sessions, que están definidos en camelCase en el backup.
-
-El esquema y los datos iniciales se distribuyen mediante hospital.sql. La aplicación sincroniza el almacén de sesiones al iniciar; el esquema funcional se obtiene restaurando el backup en una base nueva.
-Roles y permisos
-Los permisos se verifican en las rutas y middleware del servidor. La visibilidad de botones en la interfaz no constituye por sí sola una restricción de acceso.
-Funcionalidad	Administrador	Recepción	Médico	Enfermería
-Consultar padrón de pacientes	Sí	Sí	Sí	Sí
-Registrar y actualizar datos demográficos	Sí	Sí	No	No
-Consultar historia clínica	Sí	No	Sí	Sí
-Registrar consulta clínica	No	No	Sí	No
-Registrar evolución médica	No	No	Sí	No
-Registrar controles de enfermería	No	No	No	Sí
-Consultar evaluaciones y controles	Sí	No	Sí	Sí
-Crear, modificar y cancelar admisiones	Sí	Sí	No	No
-Consultar internaciones	Sí	Sí	Sí	Sí
-Registrar alta médica	No	No	Sí	No
-Consultar camas y disponibilidad	Sí	Sí	Sí	Sí
-Gestionar estados de higiene de camas	Sí	No	No	Sí
-Crear y modificar alas, habitaciones y camas	Sí	No	No	No
-Gestionar turnos	Sí	Sí	Sí	No
-Gestionar plantel médico	Sí	Sí	No	No
-Crear usuarios y asignar roles	Sí	No	No	No
-
-
-Administrador: gestiona usuarios, roles, configuración e infraestructura hospitalaria. Puede consultar la información clínica, pero no registrar ni modificar evoluciones médicas, controles de enfermería, consultas o altas.
-
-Recepción: administra datos demográficos, admisiones, turnos y datos del plantel médico. Puede consultar la disponibilidad de camas, pero no modificar estados de higiene ni acceder al contenido clínico restringido.
-
-Médico: consulta historias clínicas, registra consultas y evoluciones médicas, gestiona turnos y registra altas. Puede consultar la ocupación y disponibilidad de camas sin modificar sus estados de higiene.
-
-Enfermería: consulta internaciones e historias clínicas, registra controles sucesivos y gestiona los estados de limpieza de camas. No administra usuarios ni infraestructura.
-Requisitos
-- Node.js 18 o superior.
+- Node.js 18 o superior (se recomienda una versión LTS vigente).
 - npm.
-- PostgreSQL.
-- Acceso a una base de datos PostgreSQL para restaurar hospital.sql.
-Instalación y ejecución
-1. Obtener el proyecto
-Clonar el repositorio o descargar el código fuente.
-git clone <URL_DEL_REPOSITORIO>
-cd <CARPETA_DEL_PROYECTO>
-2. Instalar dependencias
-npm install
-3. Configurar las variables de entorno
-Copiar .env.sample como .env y completar los valores correspondientes al entorno local.
+- PostgreSQL compatible con el backup `hospital.sql`.
 
-En PowerShell:
-Copy-Item .env.sample .env
-4. Crear la base de datos
-Crear una base vacía en PostgreSQL, por ejemplo his_internacion_pg.
+## Instalación local
 
-Con createdb y psql:
-createdb -U postgres his_internacion_pg
-psql -U postgres -d his_internacion_pg -f hospital.sql
-También puede restaurarse desde pgAdmin 4 ejecutando el script hospital.sql sobre una base vacía.
+1. Clonar o descomprimir el repositorio.
+2. Instalar dependencias:
 
-El archivo hospital.sql es un dump de PostgreSQL. No es compatible con MySQL/MariaDB sin una conversión del esquema y de los tipos de datos.
-5. Iniciar la aplicación
-Modo normal:
-npm start
-Modo desarrollo con reinicio automático:
-npm run dev
-6. Acceder al sistema
-Abrir en el navegador:
-http://localhost:3000/auth/login
-Variables de entorno
-Variable	Descripción	Valor local de referencia
-NODE_ENV	Entorno de ejecución.	development
-PORT	Puerto HTTP de Express.	3000
-TZ	Zona horaria del proceso.	America/Argentina/San_Luis
-SESSION_SECRET	Clave privada para firmar las sesiones.	Clave aleatoria larga
-DB_NAME	Nombre de la base PostgreSQL.	his_internacion_pg
-DB_USER	Usuario de PostgreSQL.	postgres
-DB_PASSWORD	Contraseña del usuario de PostgreSQL.	Según instalación local
-DB_HOST	Host de PostgreSQL.	localhost
-DB_PORT	Puerto de PostgreSQL.	5432
-DB_SSL	Habilita SSL para la conexión.	false en local
-DATABASE_URL	URL de conexión, utilizada en producción.	Vacía en local
-DB_SSL_REJECT_UNAUTHORIZED	Verificación del certificado SSL.	true
+   ```bash
+   npm install
+   ```
 
+3. Copiar `.env.sample` como `.env` y completar las credenciales de PostgreSQL. No compartir ni subir `.env` al repositorio.
+4. Crear una base de datos vacía y restaurar el backup original:
 
-El archivo .env contiene configuración privada y está excluido del repositorio mediante .gitignore. SESSION_SECRET debe reemplazarse por un valor aleatorio y privado en cualquier entorno compartido.
-Cuentas de evaluación
-El backup incluye cuentas destinadas a probar los distintos perfiles del sistema:
-Rol	Usuario	Contraseña inicial
-Administrador	admin@his.com	adminpass
-Recepción	milivic@gmail.com	123
-Enfermería	enf@gmail.com	123
-Médico	docmile@gmail.com	1234
+   ```bash
+   createdb -U postgres his_internacion_pg
+   psql -U postgres -d his_internacion_pg -f hospital.sql
+   ```
 
+   También se puede restaurar desde pgAdmin. El script es un dump SQL de **PostgreSQL**; no es un script MySQL/MariaDB.
 
-Estas credenciales corresponden exclusivamente al conjunto de datos de evaluación. No deben utilizarse en un entorno productivo ni en una instalación accesible públicamente. Las cuentas institucionales se crean desde la administración de usuarios; el autorregistro público está deshabilitado.
-Rutas y endpoints principales
-Prefijo	Responsabilidad
-/auth	Inicio y cierre de sesión.
-/pacientes	Padrón, datos personales e historia clínica.
-/medicos	Gestión del plantel médico.
-/admisiones	Internaciones, asignaciones y consulta de disponibilidad.
-/camas	Inventario, filtros y estados de camas.
-/alas	Administración de alas y sectores.
-/habitaciones	Administración de habitaciones.
-/evaluaciones	Registro y consulta de evaluaciones clínicas.
-/altas	Registro y consulta de altas médicas.
-/turnos	Agenda de turnos.
-/usuarios	Administración de cuentas y roles.
+5. Iniciar:
 
+   ```bash
+   npm start
+   ```
 
-Endpoints internos con respuesta JSON
-- GET /buscar/sugerencias: devuelve sugerencias para los buscadores en vivo según el módulo y el rol autorizado.
-- GET /admisiones/camas-disponibles: consulta las camas compatibles para una admisión.
-- GET /pacientes/buscar-personal: busca datos de pacientes para formularios administrativos.
-Estos endpoints forman parte de la aplicación Express. No representan una API pública documentada para integraciones de terceros.
-Seguridad
-- Passport Local valida el correo y la contraseña contra las cuentas almacenadas.
-- bcryptjs genera hashes de contraseñas y verifica credenciales mediante comparación segura; las contraseñas no se almacenan en texto plano.
-- express-session mantiene la sesión del usuario y connect-session-sequelize la persiste en PostgreSQL.
-- El middleware de autorización comprueba el rol requerido antes de ejecutar las rutas protegidas.
-- El endpoint de inicio de sesión aplica limitación de intentos mediante express-rate-limit.
-- Helmet configura encabezados HTTP de seguridad. La política Content Security Policy (CSP) está desactivada en la configuración actual por compatibilidad con scripts inline.
-- Las rutas de retorno utilizan validación para aceptar destinos internos y evitar redirecciones abiertas.
-La configuración de producción requiere HTTPS, una clave SESSION_SECRET robusta, credenciales de base de datos privadas y revisión de las políticas de seguridad antes de un uso asistencial real.
-Pruebas
-El proyecto utiliza Jest. Para ejecutar la suite:
+   En desarrollo se puede usar `npm run dev`. La aplicación toma el puerto de `PORT`, luego `PUERTO`, y finalmente `3000`.
+6. Abrir `http://localhost:3000/auth/login`.
+
+**Importante:** al iniciar, la aplicación comprueba la conexión y ejecuta `sequelize.sync()` y la sincronización del almacén de sesiones sin las opciones `alter` ni `force`. Esto permite crear tablas ausentes, pero no agrega columnas ni modifica las tablas existentes. Para reproducir el esquema y los datos de prueba, restaurá `hospital.sql` en una base vacía antes de iniciar.
+
+## Usuarios de prueba incluidos en el backup
+
+| Rol | Usuario | Contraseña inicial |
+|---|---|---|
+| Administrador | `admin@his.com` | `adminpass` |
+| Recepción | `milivic@gmail.com` | `123` |
+| Enfermería | `enf@gmail.com` | `123` |
+| Médico | `docmile@gmail.com` | `1234` |
+
+Son credenciales de evaluación del backup, no credenciales seguras para producción. Cambiar las contraseñas y crear usuarios institucionales antes de publicar el sistema. El alta de usuarios se realiza desde la gestión de usuarios por un administrador; el registro público está deshabilitado.
+
+## Funcionalidades principales
+
+- Inicio de sesión, cierre de sesión, gestión de cuentas y permisos por rol.
+- Padrón de pacientes, búsqueda, edición de datos demográficos y baja lógica.
+- Historia clínica con antecedentes, alergias, medicación, consultas, evaluaciones y altas. El alta de pacientes nuevos también guarda grupo sanguíneo, alergias y medicación habitual.
+- Admisión programada o derivada, modificación y cancelación lógica de la internación.
+- Asignación de camas con validación de disponibilidad, limpieza, capacidad por tipo de habitación y compatibilidad de sexo en habitaciones compartidas; historial de asignaciones utilizando la tabla `asignacion_cama` que ya existe en el backup.
+- Gestión de inventario de camas con enlaces GET independientes por estado, asignación de habitación, reserva individual de cama y sexo del paciente internado. Se aplica un solo criterio por vez y se mantiene la búsqueda por ubicación; URLs antiguas con filtros cruzados se limpian automáticamente. El estado operativo considera las internaciones activas aunque el estado físico guardado esté desactualizado. La actualización del estado se realiza en un formulario propio renderizado por Pug, no depende de un modal JavaScript. Los estados ocupados sin una admisión activa pueden ser regularizados por enfermería o administración enviándolos primero a limpieza.
+- Registro de evaluaciones con búsqueda por paciente, DNI, profesional, diagnóstico, tipo de registro, identificador de internación y rango de fechas.
+- Historia clínica médica ampliada con motivo de evolución, anamnesis, antecedentes, examen físico, signos vitales disponibles, diagnóstico, estudios/procedimientos, pronóstico, seguimiento y plan terapéutico. Los registros se guardan en las columnas existentes; enfermería mantiene su formulario de controles, signos vitales, valoración del dolor, observaciones y plan de cuidados.
+- Alta médica con diagnóstico final, tratamiento, medicación, indicaciones y control sugerido.
+- Agenda de turnos, validación de paciente y profesional activos, prevención de doble reserva en el mismo horario y cancelación conservando el historial.
+- Paginación uniforme de 10 elementos por página en listados de pacientes, médicos, usuarios, turnos, admisiones, altas, evaluaciones, alas, habitaciones y camas. Los enlaces numéricos, anterior/siguiente conservan las búsquedas y filtros; la historia clínica y los detalles de internación también paginan consultas, internaciones, evoluciones y movimientos de cama por separado. El calendario de turnos conserva todos los eventos del período filtrado, mientras que la tabla se pagina.
+
+## Roles y criterios de acceso
+
+| Módulo / tarea | Administrador | Recepción | Médico | Enfermería |
+|---|---:|---:|---:|---:|
+| Consultar padrón de pacientes | Sí | Sí | Sí | Sí |
+| Alta y actualización de datos demográficos | Sí | Sí | No | No |
+| Consultar historia clínica longitudinal y evoluciones | Sí | No | Sí | Sí |
+| Registrar consulta clínica | Sí | No | Sí | No |
+| Actualizar alergias y medicación habitual referida | Sí | No | Sí | Sí |
+| Crear / modificar / cancelar internaciones | Sí | Sí | No | No |
+| Consultar internaciones y detalles administrativos | Sí | Sí | Sí | Sí |
+| Consultar evoluciones, signos vitales, diagnósticos y epicrisis desde el detalle | Sí | No | Sí | Sí |
+| Consultar ocupación y disponibilidad de camas | Sí | Sí | Sí | Sí |
+| Gestionar estado de camas y limpieza | Sí | No | No | Sí |
+| Crear alas, habitaciones y camas | Sí | No | No | No |
+| Registrar evaluación médica, anamnesis, examen físico y diagnóstico | Sí | No | Sí | No |
+| Registrar controles de enfermería | Sí | No | No | Sí |
+| Registrar alta médica | Sí | No | Sí | No |
+| Gestionar turnos | Sí | Sí | Sí | No |
+| Gestionar plantel médico | Sí | Sí | No | No |
+| Crear usuarios y asignar roles | Sí | No | No | No |
+
+**Enfermería:** puede registrar controles sucesivos, al menos un signo vital por registro, presión arterial, frecuencia cardíaca y respiratoria, temperatura, saturación, valoración del dolor (0–10), antecedentes, alergias, medicación habitual referida, observaciones del turno, respuesta del paciente, intervenciones y plan de cuidados. También puede dejar constancia en la evolución de la medicación administrada u omitida (medicamento, dosis, vía, hora y motivo, si corresponde); esa nota queda asociada al control clínico existente y no constituye una hoja electrónica de administración. Puede consultar las internaciones e historias clínicas, marcar una cama libre como pendiente de limpieza, confirmar su higienización para volver a habilitarla y regularizar una cama que figure ocupada sin internación activa enviándola a limpieza. Recepción conserva acceso de consulta a disponibilidad, pero no cambia estados de higiene. La cuenta con permisos de administrador del backup es `admin@his.com` (contraseña inicial `adminpass`). En el backup, `admin@example.com` aparece con nombre visible “Administrador”, pero su rol almacenado es `recepcion`; esa cuenta no obtiene permisos de administración por su nombre. Los permisos se determinan por la columna de rol.
+
+**Médico:** puede revisar la historia clínica longitudinal del paciente y la disponibilidad/ocupación de camas; el acceso a camas es de consulta, sin cambiar estados de higiene. Puede registrar evolución con motivo, anamnesis/enfermedad actual, antecedentes, examen físico, signos vitales disponibles, diagnóstico, estudios/procedimientos, pronóstico, seguimiento, plan terapéutico e indicaciones farmacológicas. También puede registrar altas con diagnóstico final, epicrisis e indicaciones posteriores y gestionar turnos. Los apartados nuevos se guardan estructurados dentro de las columnas de evaluación existentes, sin alterar el esquema.
+
+**Recepción:** puede registrar y actualizar pacientes, gestionar admisiones/cancelaciones, consultar disponibilidad y estados de camas, programar turnos y mantener la ficha del plantel médico. En el detalle de una internación ve la información administrativa y de cama, pero no las evoluciones, diagnósticos, tratamientos ni epicrisis.
+
+**Administrador:** tiene acceso a la configuración institucional, usuarios y permisos, infraestructura y supervisión general. Puede crear, modificar y administrar alas, habitaciones y camas desde los accesos “Alas y sectores”, “Habitaciones” y los botones de infraestructura de Gestión de camas. Puede modificar estados de higiene y dejar una cama fuera de servicio. Enfermería puede enviar camas a limpieza y confirmar su higienización; no puede retirar una cama del servicio. Los permisos se verifican en las rutas del servidor; ocultar un botón en la vista no sustituye la autorización del backend.
+
+**Límite del esquema original:** no hay tablas independientes para órdenes de laboratorio, prescripciones estructuradas ni administración de dosis por enfermería. El médico puede documentar anamnesis, examen físico, estudios/procedimientos, pronóstico y seguimiento en las observaciones de la evaluación; enfermería puede dejar constancia narrativa de medicación administrada u omitida en el control. Esos datos se guardan en las observaciones existentes y no constituyen órdenes ni una hoja electrónica de administración con trazabilidad por dosis. Una trazabilidad estructurada requeriría ampliar la base, que se mantuvo intacta.
+
+## Pruebas
+
+Ejecutar:
+
+```bash
 npm test
-Las pruebas incluidas cubren, entre otros aspectos:
-- Autenticación y autorización por roles.
-- Permisos de las rutas de gestión de camas.
-- Transiciones permitidas de estados de camas.
-- Filtros y criterios de disponibilidad.
-- Reglas de capacidad y compatibilidad de admisiones.
-- Búsqueda de registros clínicos y altas.
-- Paginación de listados.
-Despliegue
-El repositorio incluye vercel.json como configuración de despliegue para una función Node.js. El entorno de despliegue requiere una instancia PostgreSQL accesible desde el proveedor y las variables de entorno correspondientes.
+```
 
-Variables principales en producción:
-- NODE_ENV=production
-- DATABASE_URL: cadena de conexión PostgreSQL.
-- SESSION_SECRET: secreto aleatorio y privado.
-- DB_SSL=true cuando el proveedor requiere TLS.
-- DB_SSL_REJECT_UNAUTHORIZED=true para verificar el certificado SSL.
-- PORT: puerto asignado por el proveedor, cuando corresponda.
-El backup hospital.sql debe restaurarse previamente en la base PostgreSQL del entorno.
-Alcance y consideraciones
-- El esquema suministrado corresponde a PostgreSQL. Las consignas académicas que mencionan MySQL/MariaDB no cambian el motor utilizado por esta implementación.
-- El backup de evaluación contiene registros de ejemplo con algunas inconsistencias históricas entre cantidad de camas, tipo de habitación y ocupación. La aplicación conserva esos registros y valida la capacidad y compatibilidad para nuevas admisiones y traslados.
-- La tabla evaluaciones requiere id_medico y no contiene una FK independiente al usuario que registra el control. En los controles de enfermería, la identidad del usuario registrante se deja consignada en las observaciones; la trazabilidad estructurada por usuario requeriría ampliar el esquema.
-- La información de estudios, procedimientos y tratamiento se documenta en los campos clínicos existentes. El esquema no contiene entidades independientes para órdenes de laboratorio, prescripciones estructuradas ni administración de dosis por enfermería.
-- La identificación provisoria de personas ingresadas por emergencia se utiliza hasta confirmar la identidad y actualizar la ficha correspondiente.
-- La tabla sessions no tiene una FK declarada a usuarios; la sesión se administra mediante el identificador de sesión almacenado por el middleware.
-- El sistema es un desarrollo académico. Su utilización en un entorno asistencial real requeriría validación institucional, auditoría clínica estructurada, controles de acceso adicionales, protección CSRF, política CSP, copias de seguridad, anonimización de datos de prueba y revisión legal y técnica.
+Se incluyen pruebas automatizadas de control de roles, transiciones de estado de camas, normalización de filtros, reglas de capacidad, filtrado de camas y búsqueda del registro clínico por paciente, profesional, tipo y fecha. Antes de una defensa o despliegue, se recomienda completar además una prueba funcional con la base restaurada: iniciar sesión con cada rol y recorrer admisión, asignación/reasignación de cama, evaluación, alta, cancelación y agenda.
+
+## Despliegue
+
+Configurar en el proveedor:
+
+- `NODE_ENV=production`
+- `DATABASE_URL` con la conexión PostgreSQL.
+- `SESSION_SECRET` con una clave aleatoria larga y privada.
+- `DB_SSL=true` si el proveedor exige TLS. `DB_SSL_REJECT_UNAUTHORIZED` permanece en `true` por defecto; no desactivar la verificación del certificado salvo que el proveedor lo requiera y se comprenda el riesgo.
+- `PORT` lo establece habitualmente el proveedor.
+
+Restaurar previamente `hospital.sql` en la base de datos del entorno. No copiar el `.env` local ni utilizar las contraseñas de prueba en producción. La publicación requiere HTTPS para que la cookie de sesión segura funcione correctamente.
+
+## Informe de revisión: problemas corregidos
+
+- Separación explícita de la conexión de modelos y la conexión del almacén de sesiones para respetar los nombres de columnas existentes en PostgreSQL.
+- Corrección de una importación de modelo sensible a mayúsculas/minúsculas, necesaria en servidores Linux.
+- Se conserva la sincronización de tablas existentes sin opciones `alter` ni `force`; la restauración oficial del esquema y los datos se realiza desde `hospital.sql`.
+- Deshabilitación del registro público y protección de la asignación de roles; el alta y la administración de usuarios quedan restringidas.
+- Eliminación de trazas que podían exponer correos y hashes de contraseñas; endurecimiento del inicio de sesión y de las sesiones.
+- Correcciones en formularios y controladores de camas, habitaciones, admisiones, evaluaciones y altas para que usen nombres de campos y estados reales del esquema.
+- Validación transaccional de disponibilidad de camas, capacidad de habitaciones, compatibilidad de sexo y limpieza al cancelar, reasignar o dar de alta.
+- Protección del historial clínico frente a eliminaciones físicas de pacientes, camas y turnos.
+- Visualización de signos vitales almacenados en JSON y datos del alta en la historia clínica.
+- Validaciones de datos, fechas reales (incluidos días inexistentes), estados, roles, datos obligatorios del plantel médico y turnos duplicados. El profesional no se puede desactivar mientras conserve turnos futuros pendientes o confirmados.
+- Corrección del consumo doble de mensajes flash, permisos coherentes entre vistas y rutas, navegación administrativa y diseño adaptable.
+
+## Observaciones y limitaciones del backup original (no modificadas)
+
+1. **Motor de base de datos:** el enunciado menciona MySQL/MariaDB en las pautas de entrega y en la tabla de evaluación, mientras que el archivo `hospital.sql` recibido corresponde a PostgreSQL. Se conserva PostgreSQL y el backup exactamente como fueron entregados. Conviene confirmar este punto con la cátedra antes de la defensa.
+2. **Capacidad de habitaciones:** los datos de ejemplo del backup contienen habitaciones de tipo `Individual` con más de una cama y habitaciones `Compartida` con más de dos. La aplicación conserva estas filas sin mostrarlas como advertencias repetitivas en el inventario y bloquea nuevas admisiones o traslados que superen la capacidad real o incumplan la compatibilidad de sexo.
+3. **Contacto de emergencia:** se registra en las observaciones de la evaluación porque el esquema de pacientes no tiene un campo independiente para el contacto de emergencia.
+4. **Historial de camas preexistente:** la tabla `asignacion_cama` del backup está vacía. Las nuevas admisiones registran movimientos desde el inicio. En una internación antigua sin historial, al primer traslado, cancelación o alta se reconstruye el tramo que puede inferirse usando `fecha_ingreso` como fecha inicial; esa fecha es una aproximación, no un dato histórico original.
+5. **Evaluación de enfermería:** la tabla `evaluaciones` del esquema original exige `id_medico` y no cuenta con una columna de usuario/enfermero responsable. Por ello el sistema conserva la referencia médica requerida por la base y registra quién cargó la evaluación en la observación. Una trazabilidad estructurada del enfermero requiere un cambio de esquema, que deliberadamente no se realizó.
+6. **Paciente de emergencia no identificado:** `pacientes.fecha_nacimiento` es obligatoria en el backup. Si se registra una emergencia sin fecha conocida, la aplicación utiliza `01/01/1900` como valor provisional y genera un DNI temporal; ambos datos deben corregirse en cuanto se identifique a la persona. Cuando el paciente ya existe por una atención de Guardia, se debe seleccionar su ficha y marcar la emergencia, sin crear un duplicado.
+7. **Seguridad web:** el proyecto usa cookies de sesión `httpOnly`, `sameSite`, limitación de intentos de login y Helmet. La política CSP permanece desactivada para compatibilizar las vistas actuales con scripts inline; antes de un uso real debe migrarse a nonces CSP y agregarse protección CSRF a todos los formularios.
+8. **Datos de muestra:** antes de publicar el proyecto en Internet, revisar y anonimizar los datos personales incluidos en el backup de evaluación.
+9. **Alcance clínico:** es un proyecto académico y no debe utilizarse para tomar decisiones médicas reales. Un despliegue asistencial requeriría validación institucional, auditoría, copias de seguridad, control de acceso más granular, protección CSRF, trazabilidad clínica y revisión legal/técnica.
+
+## Estructura general
+
+- `app.js`: configuración e inicio de Express.
+- `config/`: conexión de compatibilidad y estrategia Passport.
+- `controllers/`: lógica de los módulos.
+- `middlewares/`: autenticación y autorización.
+- `models/`: modelos Sequelize y asociaciones.
+- `routes/`: rutas HTTP.
+- `views/`: plantillas Pug.
+- `public/`: archivos estáticos.
+- `hospital.sql`: backup original de PostgreSQL.
+
+### Conexión de sesiones y base de datos
+
+La aplicación conserva dos instancias Sequelize separadas: los modelos del HIS utilizan `models/sequelize.js`, mientras que `app.js` utiliza `config/db.js` para el almacén de sesiones. Esta separación es necesaria porque la tabla `sessions` del backup utiliza las columnas `createdAt` y `updatedAt` (camelCase), mientras que los modelos clínicos mantienen su convención de nombres. No renombres ni agregues columnas a `hospital.sql` para resolver este mapeo.
+
+## Actualización de interfaz y gestión de camas
+
+La interfaz utiliza una identidad visual unificada para los módulos renderizados con Pug: navegación lateral azul oscuro, encabezado común, tarjetas, tablas y formularios con estilos consistentes y adaptación a pantallas pequeñas. Se mantiene Bootstrap y CSS del proyecto, sin incorporar frameworks adicionales.
+
+En **Gestión de camas** se incorporó un resumen de disponibilidad y filtros independientes para:
+
+- Estado de la cama: libre, ocupada, en limpieza o fuera de servicio.
+- Uso asignado de habitación: mixta, solo masculina o solo femenina (`habitaciones.sexo_asignado`).
+- Reserva individual de la cama: masculino, femenino o sin reserva (`cama.genero_asignado`).
+- Sexo del paciente vinculado a una internación activa en esa cama (se obtiene mediante la relación entre `admisiones` y `pacientes`).
+
+Los registros clínicos también cuentan con búsqueda por paciente, DNI, profesional, diagnóstico o identificador, además de filtros combinables por tipo y período. El filtro de evolución médica incluye registros históricos anteriores a la clasificación explícita, mientras que los controles de enfermería se identifican por su etiqueta de registro.
+
+Los cuatro filtros se aplican en el servidor, conservan los demás criterios y muestran contadores. En el backup original, todas las habitaciones tienen `sexo_asignado = 'Mixto'`; por eso los filtros de uso exclusivo masculino/femenino dan cero resultados con esos datos. Para identificar ocupantes masculinos o femeninos se utiliza el filtro separado de pacientes internados.
+
+El backup también registra más filas de camas que la capacidad física definida por el tipo de habitación y varias internaciones activas que exceden o contradicen las reglas. Esas filas no se eliminan ni se editan. El sistema impide crear camas nuevas en una habitación cuyo inventario ya excede el límite, permite seleccionar camas existentes libres cuando la ocupación simultánea todavía está dentro de la capacidad y bloquea nuevas admisiones que superen esa capacidad o incumplan la compatibilidad de género. La interfaz de inventario mantiene una presentación limpia y no muestra advertencias repetitivas sobre filas heredadas; las validaciones de capacidad y compatibilidad continúan aplicándose al intentar una nueva admisión o traslado.
+
+Los médicos pueden consultar ocupación y disponibilidad desde Gestión de camas, pero no modificar estados de higiene. El cambio de estado se realiza mediante un formulario POST completo por enfermería o administración. La ocupación continúa gestionándose desde Admisiones y las transiciones permitidas son: libre a limpieza; limpieza a libre; y fuera de servicio a limpieza. Enfermería y administración pueden gestionar limpieza; solo administración puede retirar camas del servicio. Recepción consulta estados y disponibilidad, pero no modifica la higiene. No se modificó el esquema ni el backup `hospital.sql`.
+
+
+
+## Búsqueda con sugerencias en vivo
+
+Los campos de búsqueda de Pacientes, Médicos, Usuarios, Admisiones, Turnos, Evaluaciones, Gestión de camas e Historial de altas muestran sugerencias al escribir al menos dos caracteres. Las sugerencias se consultan al servidor con una demora breve para evitar una petición por tecla; al seleccionar una opción se aplica el filtro del listado y se conserva la paginación. El endpoint está autenticado y limita los datos sugeridos según el rol que puede acceder a cada módulo. Historial de altas permite filtrar por paciente, DNI, médico, diagnóstico, epicrisis, tratamiento, medicación y número de alta/admisión.
+
+
+### Disponibilidad y cambios de estado de camas (corrección)
+
+- El formulario de admisión consulta `GET /admisiones/camas-disponibles` y no calcula disponibilidad en el navegador.
+- El endpoint obtiene habitaciones, camas y admisiones activas en consultas separadas para evitar resultados ambiguos por JOINs opcionales.
+- La misma función `evaluarDisponibilidadCama()` se usa al mostrar opciones y al confirmar la admisión.
+- Las camas ocupadas sin internación activa requieren regularización y limpieza antes de utilizar otra plaza de esa habitación.
+- Los cambios de estado utilizan `UPDATE ... RETURNING` de PostgreSQL, verifican la fila persistida y vuelven al inventario sin conservar el filtro de estado anterior.
+- Una cama con internación activa no se puede cambiar manualmente a libre: su ocupación se actualiza desde traslado o alta.
+
+
+#### Diagnóstico del inventario inicial
+
+El backup SQL original conserva los estados de cama de ejemplo. En ese respaldo no hay camas insertadas inicialmente con estado `Libre`: hay registros `Ocupada`, `En Limpieza` y `Fuera de Servicio`. Para que el selector de admisiones muestre plazas, primero se debe verificar la cama físicamente, pasarla a `En Limpieza` y, luego de higienizarla, confirmarla como `Libre` desde Gestión de camas. Una cama excedente, con internación activa o marcada `Ocupada` sin admisión activa no se ofrece para nuevas admisiones.

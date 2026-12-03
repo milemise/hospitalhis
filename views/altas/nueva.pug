@@ -6,38 +6,66 @@ block content
       .alert.alert-danger.alert-dismissible.fade.show
         | #{error}
         button.btn-close(type="button", data-bs-dismiss="alert")
+    if success && success.length > 0
+      .alert.alert-success.alert-dismissible.fade.show
+        | #{success}
+        button.btn-close(type="button", data-bs-dismiss="alert")
 
     .card.shadow-sm.border-0.rounded-3
       .card-header.bg-success.text-white.py-3
         h4.mb-0 Generar Alta Médica
-      
       .card-body.p-4
         .alert.alert-success
           strong Paciente: 
-          | #{admision.paciente.nombre} #{admision.paciente.apellido}
-        
+          | #{admision.paciente.nombre} #{admision.paciente.apellido} · Admisión ##{admision.id_admision}
         form(action="/altas/nueva/" + admision.id_admision, method="POST")
+          input(type="hidden", name="return_to", value=returnTo)
           .row.g-3
             .col-md-6
-              label.form-label.fw-bold Médico que otorga el alta
-              select.form-select(name="id_medico", required)
-                option(value="", disabled, selected) Seleccionar...
-                if medicos
-                  each medico in medicos
-                    option(value=medico.id_medico) #{medico.nombre} #{medico.apellido}
-            
+              label.form-label.fw-bold(for="id_medico") Médico que autoriza el alta
+              select.form-select#id_medico(name="id_medico", required)
+                option(value="", disabled, selected) Seleccionar médico...
+                each medico in medicos
+                  option(value=medico.id_medico) #{medico.nombre} #{medico.apellido} · Matrícula #{medico.matricula}
             .col-md-6
-              label.form-label.fw-bold Condición del Alta
-              select.form-select(name="tipo_alta", required)
-                option(value="Alta Médica") Alta Médica Domiciliaria
+              label.form-label.fw-bold(for="tipo_alta") Condición del alta
+              select.form-select#tipo_alta(name="tipo_alta", required)
+                option(value="Alta Médica") Alta médica domiciliaria
                 option(value="Traslado") Traslado a otra institución
-                option(value="Alta Voluntaria") Alta Voluntaria (Fuga)
-                option(value="Óbito") Óbito (Fallecimiento)
-            
+                option(value="Alta Voluntaria") Alta voluntaria
+                option(value="Óbito") Óbito
             .col-12
-              label.form-label.fw-bold Epicrisis (Resumen de Internación e Indicaciones)
-              textarea.form-control(name="resumen_epicrisis", rows="6", required, placeholder="Detallar evolución, procedimientos realizados, diagnóstico final e indicaciones a seguir...")
-          
-          .card-footer.bg-white.text-end.mt-4.pb-0.pe-0.border-0
-            a.btn.btn-secondary.me-2(href="/admisiones/detalles/" + admision.id_admision) Cancelar
+              label.form-label.fw-bold(for="diagnostico_final") Diagnóstico final
+              textarea.form-control#diagnostico_final(name="diagnostico_final", rows="2", required, maxlength="10000", placeholder="Diagnóstico al momento del alta")
+            .col-12
+              label.form-label.fw-bold(for="tratamiento_indicado") Tratamiento e indicaciones posteriores
+              textarea.form-control#tratamiento_indicado(name="tratamiento_indicado", rows="3", required, maxlength="10000", placeholder="Cuidados, tratamiento y recomendaciones para el domicilio o institución de destino")
+            .col-12
+              label.form-label.fw-bold(for="medicamentos_recetados") Medicación indicada
+              textarea.form-control#medicamentos_recetados(name="medicamentos_recetados", rows="2", maxlength="10000", placeholder="Medicamentos, dosis y frecuencia según indicación médica. Si no requiere medicación, dejá el campo vacío.")
+            .col-md-6
+              label.form-label.fw-bold(for="fecha_control_sugerido") Fecha de control sugerida
+              input.form-control#fecha_control_sugerido(type="date", name="fecha_control_sugerido")
+            .col-12
+              label.form-label.fw-bold(for="resumen_epicrisis") Epicrisis (resumen de internación)
+              textarea.form-control#resumen_epicrisis(name="resumen_epicrisis", rows="5", required, maxlength="10000", placeholder="Evolución, procedimientos realizados, respuesta al tratamiento y estado del paciente al alta...")
+            .col-12
+              label.form-label.fw-bold(for="observaciones_alta") Observaciones adicionales
+              textarea.form-control#observaciones_alta(name="observaciones_alta", rows="2", maxlength="10000", placeholder="Acompañantes, traslado, documentación entregada u otras indicaciones")
+          .text-end.mt-4
+            a.btn.btn-secondary.me-2(href=returnTo) Cancelar
             button.btn.btn-success(type="submit") Confirmar Alta
+
+    script.
+      document.addEventListener('DOMContentLoaded', () => {
+        const tipo = document.getElementById('tipo_alta');
+        const tratamiento = document.getElementById('tratamiento_indicado');
+        const contenedorTratamiento = tratamiento?.closest('.col-12');
+        const actualizarRequisitos = () => {
+          const requiereTratamiento = tipo?.value !== 'Óbito';
+          if (tratamiento) tratamiento.required = requiereTratamiento;
+          if (contenedorTratamiento) contenedorTratamiento.hidden = !requiereTratamiento;
+        };
+        tipo?.addEventListener('change', actualizarRequisitos);
+        actualizarRequisitos();
+      });

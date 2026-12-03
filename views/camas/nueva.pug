@@ -18,6 +18,7 @@ block content
             h4.mb-0 Registrar Nueva Cama
           .card-body
             form(action="/camas", method="POST")
+              input(type="hidden", name="return_to", value=returnTo)
               .mb-3
                 label.form-label Habitación
                 select.form-select(name="id_habitacion", required)
@@ -25,17 +26,22 @@ block content
                   if habitaciones
                     each hab in habitaciones
                       if hab.ala
-                        option(value=hab.id_habitacion) #{hab.ala.nombre} - Habitación #{hab.numero}
+                        - const camasRegistradas = Array.isArray(hab.camas) ? hab.camas.length : 0
+                        - const capacidad = hab.tipo === 'Compartida' ? 2 : 1
+                        option(value=hab.id_habitacion, selected=(Number(habitacionPreseleccionada) === Number(hab.id_habitacion)), disabled=(camasRegistradas >= capacidad)) #{hab.ala.nombre} - Habitación #{hab.numero} · #{camasRegistradas}/#{capacidad} camas
               .mb-3
                 label.form-label Número o Identificador de Cama
                 input.form-control(type="text", name="numero", required, placeholder="Ej: Cama A")
               .mb-3
-                label.form-label Estado Inicial
-                select.form-select(name="estado", required)
-                  option(value="Libre") Libre
-                  option(value="Ocupada") Ocupada
-                  option(value="En Limpieza") En Limpieza
-                  option(value="Fuera de Servicio") Fuera de Servicio
+                label.form-label(for="genero_asignado") Reserva individual por sexo (opcional)
+                select.form-select#genero_asignado(name="genero_asignado")
+                  option(value="", selected) Sin reserva
+                  option(value="M") Masculino
+                  option(value="F") Femenino
+                .form-text Esta reserva se aplica a la cama, no a toda la habitación.
+              .alert.alert-info.small
+                i.fas.fa-info-circle.me-1
+                | La cama se registrará como En Limpieza. Enfermería o administración podrá habilitarla una vez higienizada.
               .d-flex.justify-content-end
-                a.btn.btn-secondary.me-2(href="/camas") Cancelar
+                a.btn.btn-secondary.me-2(href=returnTo) Cancelar
                 button.btn.btn-primary(type="submit") Guardar Cama

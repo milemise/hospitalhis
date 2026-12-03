@@ -14,12 +14,12 @@ block content
     .card.shadow-sm.border-0.rounded-3
       .card-header.bg-white.py-3.d-flex.justify-content-between.align-items-center.border-bottom
         h4.mb-0.text-primary.fw-bold Gestión de Usuarios
-        a.btn.btn-primary(href="/usuarios/nuevo") Nuevo Usuario
+        a.btn.btn-primary(href="/usuarios/nuevo?return_to=" + encodeURIComponent(currentUrl)) Nuevo Usuario
       
       .card-body.p-4
         form.mb-4(action="/usuarios", method="GET")
           .input-group.shadow-sm
-            input.form-control(type="text", name="buscar", placeholder="Buscar por nombre, email o rol...", value=buscar)
+            input.form-control(type="search", name="buscar", placeholder="Buscar por nombre, email o rol...", value=buscar, data-live-search="usuarios", autocomplete="off")
             button.btn.btn-primary.px-4(type="submit")
               i.fas.fa-search
             if buscar
@@ -55,12 +55,14 @@ block content
                         - badgeClass = 'bg-warning text-dark'
                       
                       span.badge.rounded-pill(class=badgeClass) #{usuario.rol}
-                    td N/A
+                    td #{usuario.created_at ? new Date(usuario.created_at).toLocaleDateString('es-AR') : '—'}
                     td
                       .btn-group.btn-group-sm
-                        a.btn.btn-outline-info(href="/usuarios/editar/" + usuario.id_usuario) Editar
+                        a.btn.btn-outline-info(href="/usuarios/editar/" + usuario.id_usuario + "?return_to=" + encodeURIComponent(currentUrl)) Editar
                         form(action="/usuarios/eliminar/" + usuario.id_usuario, method="POST", onsubmit="return confirm('¿Seguro que desea eliminar a este usuario?');", style="display:inline;")
+                          input(type="hidden", name="return_to", value=currentUrl)
                           button.btn.btn-outline-danger(type="submit") Eliminar
               else
                 tr
                   td.text-center.text-muted(colspan="6") No se encontraron usuarios que coincidan con la búsqueda.
+        include ../partials/pagination.pug

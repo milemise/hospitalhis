@@ -16,14 +16,19 @@ block content
         h4.mb-0 Detalles de Admisión ##{admision.id_admision}
         .btn-group
           if admision.estado_admision === 'Activo' || admision.estado_admision === 'En Proceso'
-            a.btn.btn-warning(href="/admisiones/editar/" + admision.id_admision) 
-              i.fas.fa-edit.me-1
-              | Editar
-            a.btn.btn-info(href="/evaluaciones/nueva/" + admision.id_admision) Registrar Evaluación
-            a.btn.btn-success(href="/altas/nueva/" + admision.id_admision) Dar Alta
-            form(action="/admisiones/cancelar/" + admision.id_admision, method="POST", style="display:inline;", onsubmit="return confirm('¿Seguro que desea cancelar esta admisión?');")
-              button.btn.btn-danger(type="submit", style="border-radius: 0;") Cancelar
-          a.btn.btn-secondary(href="/admisiones") Volver
+            if isAdmin || isRecepcion
+              a.btn.btn-warning(href="/admisiones/editar/" + admision.id_admision + "?return_to=" + encodeURIComponent(detailUrlForActions))
+                i.fas.fa-edit.me-1
+                | Editar
+            if isMedico || isEnfermero
+              a.btn.btn-info(href="/evaluaciones/nueva/" + admision.id_admision + "?return_to=" + encodeURIComponent(detailUrlForActions)) Registrar evaluación
+            if isMedico
+              a.btn.btn-success(href="/altas/nueva/" + admision.id_admision + "?return_to=" + encodeURIComponent(detailUrlForActions)) Dar alta
+            if isAdmin || isRecepcion
+              form(action="/admisiones/cancelar/" + admision.id_admision, method="POST", style="display:inline;", onsubmit="return confirm('¿Seguro que desea cancelar esta admisión?');")
+                input(type="hidden", name="return_to", value=returnTo)
+                button.btn.btn-danger(type="submit", style="border-radius: 0;") Cancelar
+          a.btn.btn-secondary(href=returnTo) Volver
       
       .card-body.p-4
         .row.g-4
@@ -43,9 +48,15 @@ block content
               .card-body
                 h6.fw-bold.text-uppercase.border-bottom.pb-2 Información del Paciente
                 p.mb-1 #[strong Nombre:] #{admision.paciente.nombre} #{admision.paciente.apellido}
-                p.mb-1 #[strong DNI:] #{admision.paciente.dni}
+                if identidadProvisoria
+                  p.mb-1 #[strong Identificador provisorio:] #{admision.paciente.dni}
+                  .alert.alert-warning.py-2.small.mb-2 Esta persona todavía no tiene identidad confirmada. El código identifica a esta persona, no a la cama. Si hay dos pacientes sin identificar en la misma habitación, cada uno tendrá un NN distinto.
+                  button.btn.btn-sm.btn-outline-dark.no-print(type="button", onclick="window.print()") Imprimir identificación provisoria
+                else
+                  p.mb-1 #[strong DNI:] #{admision.paciente.dni}
                 p.mb-1 #[strong Obra Social:] #{admision.paciente.obraSocial ? admision.paciente.obraSocial.nombre : 'Particular'}
-                p.mb-0 #[strong Grupo Sanguíneo:] #{admision.paciente.grupo_sanguineo || 'No registrado'}
+                if !isRecepcion
+                  p.mb-0 #[strong Grupo Sanguíneo:] #{admision.paciente.grupo_sanguineo || 'No registrado'}
 
         .card.mt-4.border-0.bg-light
           .card-body
@@ -57,33 +68,122 @@ block content
             else
               p.text-muted Sin asignar
 
+        if identidadProvisoria
+          #identificacion-provisoria-print.print-id-label
+            p.text-uppercase.small.fw-bold.mb-1 Identificación provisoria de paciente
+            h2.mb-2= admision.paciente.dni
+            p.mb-1 Nombre provisorio: #{admision.paciente.nombre} #{admision.paciente.apellido}
+            p.mb-1 Internación: ##{admision.id_admision}
+            if admision.cama && admision.cama.habitacion
+              p.mb-1 Ubicación: #{admision.cama.habitacion.numero} · Cama #{admision.cama.numero}
+            p.small.mb-0 No sustituye la verificación de identidad. Actualizar esta ficha cuando se conozca la identidad real.
+
         .card.mt-4.border-0
           .card-body.p-0
-            h6.fw-bold.text-uppercase.border-bottom.pb-2.mb-3 Historial de Evaluaciones
-            if admision.evaluaciones && admision.evaluaciones.length > 0
+            h6.fw-bold.text-uppercase.border-bottom.pb-2.mb-3 Historial de asignaciones de cama
+            if admision.asignacionesCama && admision.asignacionesCama.length > 0
               .table-responsive
-                table.table.table-bordered.align-middle
+                table.table.table-bordered.table-sm.align-middle
                   thead.table-light
                     tr
-                      th Fecha
-                      th Profesional
-                      th Signos Vitales
-                      th Observaciones
+                      th Habitación
+                      th Cama
+                      th Fecha de asignación
+                      th Fecha de liberación
+                      th Estado
                   tbody
-                    each ev in admision.evaluaciones
+                    each asignacion in admision.asignacionesCama
                       tr
-                        td #{new Date(ev.fecha_evaluacion).toLocaleString('es-ES')}
-                        td #{ev.medico ? ev.medico.nombre + ' ' + ev.medico.apellido : 'Enfermería'}
+                        td #{asignacion.cama && asignacion.cama.habitacion ? asignacion.cama.habitacion.numero : 'No disponible'}
+                        td #{asignacion.cama ? asignacion.cama.numero : 'No disponible'}
+                        td #{new Date(asignacion.fecha_asignacion).toLocaleString('es-AR')}
+                        td #{asignacion.fecha_liberacion ? new Date(asignacion.fecha_liberacion).toLocaleString('es-AR') : '—'}
                         td
-                          ul.list-unstyled.mb-0.small
-                            if ev.temperatura
-                              li Temp: #{ev.temperatura}°C
-                            if ev.presion_arterial
-                              li PA: #{ev.presion_arterial}
-                            if ev.frecuencia_cardiaca
-                              li FC: #{ev.frecuencia_cardiaca} lpm
-                            if ev.saturacion_oxigeno
-                              li SatO2: #{ev.saturacion_oxigeno}%
-                        td #{ev.observaciones_medicas}
+                          if asignacion.es_actual
+                            span.badge.bg-success Actual
+                          else
+                            span.badge.bg-secondary Liberada
             else
-              p.text-muted No hay evaluaciones registradas para esta admisión.
+              p.text-muted Todavía no hay movimientos registrados en el historial de camas.
+            - var pagination = paginationAsignaciones
+            include ../partials/pagination.pug
+
+        if !isRecepcion
+          .card.mt-4.border-0
+            .card-body.p-0
+              h6.fw-bold.text-uppercase.border-bottom.pb-2.mb-2 Historial de evoluciones y controles
+              p.text-muted.small Cada registro es independiente: médicos y enfermería pueden agregar controles sucesivos a la misma internación. Los anteriores se conservan y se muestran por fecha y autor.
+              if admision.evaluaciones && admision.evaluaciones.length > 0
+                .table-responsive
+                  table.table.table-bordered.align-middle
+                    thead.table-light
+                      tr
+                        th Fecha
+                        th Tipo / profesional asociado
+                        th Signos vitales
+                        th Observaciones
+                    tbody
+                      each ev in admision.evaluaciones
+                        tr
+                          td #{new Date(ev.fecha_evaluacion).toLocaleString('es-AR')}
+                          - const textoRegistro = String(ev.observaciones_medicas || '')
+                          - const esControlEnfermeria = textoRegistro.includes('[Enfermería]')
+                          - const coincidenciaAutor = textoRegistro.match(/\[Registrado por: ([^\]]+)\]/)
+                          td
+                            if esControlEnfermeria
+                              span.badge.text-bg-info Control de enfermería
+                            else
+                              span.badge.text-bg-primary Evolución médica
+                            div.small.text-muted.mt-1 Médico referente: #{ev.medico ? ev.medico.nombre + ' ' + ev.medico.apellido : 'No disponible'}
+                            if coincidenciaAutor
+                              div.small.text-muted Registrado por: #{coincidenciaAutor[1]}
+                          td
+                            ul.list-unstyled.mb-0.small
+                              if ev.signos_vitales && ev.signos_vitales.temperatura !== undefined
+                                li Temp: #{ev.signos_vitales.temperatura}°C
+                              if ev.signos_vitales && ev.signos_vitales.presion_arterial
+                                li PA: #{ev.signos_vitales.presion_arterial}
+                              if ev.signos_vitales && ev.signos_vitales.frecuencia_cardiaca !== undefined
+                                li FC: #{ev.signos_vitales.frecuencia_cardiaca} lpm
+                              if ev.signos_vitales && ev.signos_vitales.frecuencia_respiratoria !== undefined
+                                li FR: #{ev.signos_vitales.frecuencia_respiratoria} rpm
+                              if ev.signos_vitales && ev.signos_vitales.saturacion_oxigeno !== undefined
+                                li SatO₂: #{ev.signos_vitales.saturacion_oxigeno}%
+                          td
+                            p.mb-1(style="white-space: pre-wrap;")= ev.observaciones_medicas || 'Sin observaciones'
+                            if ev.diagnostico
+                              p.small.mb-1 #[strong Diagnóstico:] #{ev.diagnostico}
+                            if ev.plan_cuidados
+                              p.small.mb-0 #[strong Plan de cuidados:] #{ev.plan_cuidados}
+              else
+                p.text-muted No hay evaluaciones registradas para esta admisión.
+              - var pagination = paginationEvaluaciones
+              include ../partials/pagination.pug
+        if !isRecepcion && admision.alta
+          .card.mt-4.border-0.bg-success-subtle
+            .card-body
+              h6.fw-bold.text-uppercase.border-bottom.pb-2 Epicrisis y Alta
+              p.mb-1 #[strong Tipo de alta:] #{admision.alta.tipo_alta || 'No especificado'}
+              p.mb-1 #[strong Fecha:] #{admision.alta.fecha_alta ? new Date(admision.alta.fecha_alta).toLocaleString('es-AR') : 'No registrada'}
+              if admision.alta.medico
+                p.mb-1 #[strong Médico responsable:] #{admision.alta.medico.nombre} #{admision.alta.medico.apellido}
+              if admision.alta.diagnostico_final
+                p.mb-1 #[strong Diagnóstico final:] #{admision.alta.diagnostico_final}
+              if admision.alta.tratamiento_indicado
+                p.mb-1 #[strong Tratamiento indicado:] #{admision.alta.tratamiento_indicado}
+              if admision.alta.medicamentos_recetados
+                p.mb-1 #[strong Medicación indicada:] #{admision.alta.medicamentos_recetados}
+              if admision.alta.fecha_control_sugerido
+                p.mb-1 #[strong Control sugerido:] #{new Date(admision.alta.fecha_control_sugerido).toLocaleDateString('es-AR')}
+              if admision.alta.resumen_epicrisis
+                p.mb-0 #[strong Resumen:] #{admision.alta.resumen_epicrisis}
+
+  style.
+    .print-id-label { display: none; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #identificacion-provisoria-print, #identificacion-provisoria-print * { visibility: visible !important; }
+      #identificacion-provisoria-print { display: block !important; position: absolute; inset: 10mm auto auto 10mm; width: 90mm; padding: 8mm; border: 1px solid #222; background: #fff !important; color: #111 !important; }
+      .no-print { display: none !important; }
+      @page { margin: 8mm; }
+    }

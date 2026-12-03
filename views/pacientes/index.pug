@@ -14,16 +14,17 @@ block content
     .card.shadow-lg.p-4
       .card-header.bg-primary.text-white.py-3
         .d-flex.justify-content-between.align-items-center
-          h1.h4.mb-0 Padrón de Pacientes y Personal
-          a.btn.btn-info.text-white(href="/pacientes/nuevo")
-            i.fas.fa-plus.me-1
-            | Registrar Paciente
+          h1.h4.mb-0 Padrón de pacientes
+          if isAdmin || isRecepcion
+            a.btn.btn-info.text-white(href="/pacientes/nuevo?return_to=" + encodeURIComponent(currentUrl))
+              i.fas.fa-plus.me-1
+              | Registrar Paciente
       .card-body
         form.mb-4(action="/pacientes", method="GET")
           .row.g-2
             .col-md-5
               .input-group
-                input.form-control(type="text", name="buscar", placeholder="Buscar por DNI o Nombre...", value=buscar)
+                input.form-control(type="search", name="buscar", placeholder="Buscar por DNI o Nombre...", value=buscar, data-live-search="pacientes", autocomplete="off")
                 button.btn.btn-outline-primary(type="submit") Buscar
             .col-md-4
               select.form-select(name="filtro", onchange="this.form.submit()")
@@ -58,15 +59,19 @@ block content
                       - const estadoClass = (paciente.activo === false) ? 'bg-secondary' : 'bg-success'
                       span(class=`badge ${estadoClass}`) #{estadoTexto}
                     td.text-center
-                      .btn-group
+                      .btn-group.btn-group-sm
                         if paciente.esPersonalMedico
-                          a.btn.btn-sm.btn-outline-info(href="/medicos/editar/" + paciente.id_medicoOriginal, title="Ver Ficha de Médico")
-                            i.fas.fa-user-md.me-1
-                            | Ver Médico
+                          if isAdmin || isRecepcion
+                            a.btn.btn-outline-info(href="/medicos/editar/" + paciente.id_medicoOriginal, title="Ver ficha de médico")
+                              i.fas.fa-user-md.me-1
+                              | Ver médico
                         else
-                          a.btn.btn-sm.btn-outline-info(href="/pacientes/historia/" + paciente.id_paciente, title="Historia Clínica") 
-                            i.fas.fa-folder-open.me-1
-                            | Historia
-                          a.btn.btn-sm.btn-outline-primary(href="/pacientes/editar/" + paciente.id_paciente) Editar
-                          form(action="/pacientes/cancelar/" + paciente.id_paciente, method="POST", style="display:inline;", onsubmit="return confirm('¿Está seguro de cambiar el estado de este paciente?');")
-                            button.btn.btn-sm.btn-outline-warning(type="submit") Cambiar Estado
+                          if isAdmin || isMedico || isEnfermero
+                            a.btn.btn-outline-info(href="/pacientes/historia/" + paciente.id_paciente + "?return_to=" + encodeURIComponent(currentUrl), title="Historia clínica")
+                              i.fas.fa-folder-open.me-1
+                              | Historia
+                          if isAdmin || isRecepcion
+                            a.btn.btn-outline-primary(href="/pacientes/editar/" + paciente.id_paciente + "?return_to=" + encodeURIComponent(currentUrl)) Editar
+                            form(action="/pacientes/cancelar/" + paciente.id_paciente, method="POST", style="display:inline;", onsubmit="return confirm('¿Está seguro de cambiar el estado de este paciente?');")
+                              button.btn.btn-outline-warning(type="submit") Cambiar estado
+      include ../partials/pagination.pug

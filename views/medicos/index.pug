@@ -15,7 +15,7 @@ block content
       .card-header.bg-primary.text-white.py-3.rounded-3
         .d-flex.justify-content-between.align-items-center
           h1.h4.mb-0 Gestión del Plantel Médico
-          a.btn.btn-light.text-primary.fw-bold(href="/medicos/nuevo")
+          a.btn.btn-light.text-primary.fw-bold(href="/medicos/nuevo?return_to=" + encodeURIComponent(currentUrl))
             i.fas.fa-plus.me-1
             | Nuevo Médico
       
@@ -24,7 +24,7 @@ block content
           .row.g-2
             .col-md-6
               .input-group
-                input.form-control(type="text", name="buscar", placeholder="Buscar por DNI, nombre, matrícula o especialidad...", value=buscar)
+                input.form-control(type="search", name="buscar", placeholder="Buscar por DNI, nombre, matrícula o especialidad...", value=buscar, data-live-search="medicos", autocomplete="off")
                 button.btn.btn-outline-primary(type="submit") Buscar
             .col-md-3
               if buscar
@@ -62,6 +62,8 @@ block content
                       span(class=`badge ${estadoClass}`) #{estadoTexto}
                     td.text-center
                       .btn-group
-                        a.btn.btn-sm.btn-outline-primary(href="/medicos/editar/" + medico.id_medico) Editar
+                        a.btn.btn-sm.btn-outline-primary(href="/medicos/editar/" + medico.id_medico + "?return_to=" + encodeURIComponent(currentUrl)) Editar
                         form(action="/medicos/eliminar/" + medico.id_medico, method="POST", style="display:inline;", onsubmit="return confirm('¿Está seguro de cambiar el estado de este médico?');")
+                          input(type="hidden", name="return_to", value=currentUrl)
                           button.btn.btn-sm.btn-outline-warning(type="submit") Estado
+      include ../partials/pagination.pug

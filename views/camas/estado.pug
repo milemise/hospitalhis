@@ -1,0 +1,57 @@
+extends ../layout
+
+block content
+  .row.justify-content-center
+    .col-lg-7.col-xl-6
+      .card.shadow-sm.border-0.my-4
+        .card-header.text-white.py-3(style="background: linear-gradient(110deg, #102a43, #1a6879)")
+          span.small.text-uppercase(style="letter-spacing: .1em; color: #b4e6e0") Gestión de higiene y disponibilidad
+          h1.h4.mb-0.mt-1 Actualizar estado de cama
+        form(action="/camas/actualizar-estado/" + cama.id_cama, method="POST")
+          input(type="hidden", name="return_to", value=returnTo)
+          .card-body.p-4
+            if error && error.length
+              .alert.alert-danger(role="alert")
+                each mensaje in error
+                  div= mensaje
+            if success && success.length
+              .alert.alert-success(role="status")
+                each mensaje in success
+                  div= mensaje
+            .d-flex.align-items-center.gap-3.p-3.rounded-3.mb-4(style="background: #f2f7fa; border: 1px solid #e5edf2")
+              span.d-flex.align-items-center.justify-content-center.rounded-3(style="width: 48px; height: 48px; color: #1b7d89; background: #e3f3f1")
+                i.fas.fa-bed.fa-lg(aria-hidden="true")
+              div
+                strong.d-block Cama #{cama.numero}
+                small.text-muted #{cama.habitacion ? 'Habitación ' + cama.habitacion.numero : 'Sin habitación'} · #{cama.habitacion && cama.habitacion.ala ? cama.habitacion.ala.nombre : 'Sin ala'}
+            .row.g-3.mb-3
+              .col-sm-6
+                span.small.text-muted Estado actual
+                strong.d-block= cama.estado
+              .col-sm-6
+                span.small.text-muted Reserva individual
+                strong.d-block= cama.genero_asignado === 'M' ? 'Masculina' : cama.genero_asignado === 'F' ? 'Femenina' : 'Sin restricción'
+            .mb-3
+              label.form-label(for="estado") Nuevo estado
+              select.form-select#estado(name="estado", required)
+                option(value="") Seleccioná el nuevo estado
+                each estado in estadosPermitidos
+                  option(value=estado)= estado === 'Libre' ? 'Disponible (higienizada)' : estado === 'En Limpieza' ? 'En limpieza / pendiente de higienización' : estado === 'Fuera de Servicio' ? 'Fuera de servicio' : estado
+              .form-text
+                if cama.estado === 'Libre'
+                  | Enviar a limpieza cuando la cama deba higienizarse. Administración también puede retirarla del servicio.
+                else if cama.estado === 'En Limpieza'
+                  | Elegí “Disponible (higienizada)” solamente después de confirmar la limpieza física.
+                else if cama.estado === 'Ocupada'
+                  | Esta cama figura ocupada pero no tiene una admisión activa vinculada. Enviarla a limpieza regulariza el registro.
+                else
+                  | Una cama fuera de servicio debe pasar por limpieza antes de volver a estar disponible.
+            if esAdmin
+              .alert.alert-info.small.mb-0 Administración también puede retirar una cama del servicio.
+            else
+              .alert.alert-light.small.mb-0 Enfermería puede registrar el envío a limpieza y confirmar que la cama quedó higienizada.
+          .card-footer.d-flex.justify-content-between.align-items-center.bg-light
+            a.btn.btn-outline-secondary(href=returnTo) Volver a camas
+            button.btn.btn-primary(type="submit")
+              i.fas.fa-check.me-2(aria-hidden="true")
+              | Guardar estado

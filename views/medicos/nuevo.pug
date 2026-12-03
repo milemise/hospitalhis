@@ -13,6 +13,7 @@ block content
       
       .card-body.p-4
         form(action="/medicos", method="POST")
+            input(type="hidden", name="return_to", value=returnTo)
           .row.g-3
             .col-md-4
               label.form-label.fw-bold DNI
@@ -44,7 +45,7 @@ block content
             
             .col-md-6
               label.form-label.fw-bold Especialidad
-              select.form-select(name="id_especialidad")
+              select.form-select(name="id_especialidad", required)
                 option(value="") Seleccionar especialidad...
                 if especialidades
                   each esp in especialidades
@@ -56,12 +57,12 @@ block content
             
             .col-md-6
               label.form-label.fw-bold Email
-              input.form-control(type="email", name="email")
+              input.form-control(type="email", name="email", required, maxlength="100")
             
             .col-md-6
               label.form-label.fw-bold Dirección
               input.form-control(type="text", name="direccion")
           
           .card-footer.bg-white.text-end.mt-4.pb-0.pe-0.border-0
-            a.btn.btn-secondary.me-2(href="/medicos") Cancelar
+            a.btn.btn-secondary.me-2(href=returnTo) Cancelar
             button.btn.btn-primary(type="submit") Guardar Profesional

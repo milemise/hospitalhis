@@ -11,8 +11,9 @@ const Medico = require('./medico');
 const Evaluacion = require('./evaluacion');
 const Alta = require('./alta');
 const Turno = require('./turno');
+const AsignacionCama = require('./asignacionCama');
 const Usuario = require('./usuario');
-const Consulta = require('./consulta');
+const Consulta = require('./Consulta');
 
 Ala.hasMany(Habitacion, { foreignKey: 'id_ala', as: 'habitaciones' });
 Habitacion.belongsTo(Ala, { foreignKey: 'id_ala', as: 'ala' });
@@ -28,6 +29,11 @@ Admision.belongsTo(Paciente, { foreignKey: 'id_paciente', as: 'paciente' });
 
 Admision.belongsTo(Cama, { foreignKey: 'id_cama_asignada', as: 'cama' });
 Cama.hasMany(Admision, { foreignKey: 'id_cama_asignada', as: 'admisiones' });
+
+Admision.hasMany(AsignacionCama, { foreignKey: 'id_admision', as: 'asignacionesCama' });
+AsignacionCama.belongsTo(Admision, { foreignKey: 'id_admision', as: 'admision' });
+Cama.hasMany(AsignacionCama, { foreignKey: 'id_cama', as: 'historialAsignaciones' });
+AsignacionCama.belongsTo(Cama, { foreignKey: 'id_cama', as: 'cama' });
 
 Especialidad.hasMany(Medico, { foreignKey: 'id_especialidad', as: 'medicos' });
 Medico.belongsTo(Especialidad, { foreignKey: 'id_especialidad', as: 'especialidad' });
@@ -69,6 +75,7 @@ module.exports = {
   Evaluacion,
   Alta,
   Turno,
+  AsignacionCama,
   Usuario,
   Consulta
 };

@@ -1,156 +1,149 @@
 doctype html
 html(lang="es")
+  - const userRole = user ? String(user.rol || '').toLowerCase().trim() : ''
+  - const isEnfermero = ['enfermero', 'enfermera', 'enfermeria', 'enfermería'].includes(userRole)
+  - const isMedico = userRole === 'medico' || userRole === 'médico'
+  - const isRecepcion = ['recepcion', 'recepción', 'admision', 'admisión'].includes(userRole)
+  - const isAdmin = userRole === 'admin' || userRole === 'administrador'
+  - const pageTitle = title || 'Panel de gestión'
+  - const displayName = user ? (user.nombre_usuario || user.nombre || user.email || 'Usuario') : 'Invitado'
+  - const roleLabel = user && user.rol ? user.rol : 'Sin sesión'
+  - const titleKey = String(pageTitle).toLowerCase()
+  - const activeDashboard = titleKey.includes('inicio')
+  - const activePatients = titleKey.includes('paciente') || titleKey.includes('historia clínica')
+  - const activeAdmissions = titleKey.includes('admision') || titleKey.includes('admisión') || titleKey.includes('internación') || titleKey.includes('alta')
+  - const activeEvaluations = titleKey.includes('evaluacion') || titleKey.includes('evaluación') || titleKey.includes('control de enfermería')
+  - const activeBeds = titleKey.includes('cama')
+  - const activeAppointments = titleKey.includes('turno') || titleKey.includes('agenda')
+  - const activeDoctors = titleKey.includes('médico') || titleKey.includes('medico') || titleKey.includes('especialidad')
+  - const activeRooms = titleKey.includes('habitación') || titleKey.includes('habitacion')
+  - const activeWings = titleKey.includes('ala')
+  - const activeUsers = titleKey.includes('usuario') || titleKey.includes('perfil')
   head
     meta(charset="UTF-8")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
-    title Sistema HIS - Hospital
-    // Bootstrap CSS
-    link(href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css", rel="stylesheet")
-    // FontAwesome
+    meta(name="theme-color", content="#102a43")
+    meta(name="description", content="Sistema de Información Hospitalaria para la gestión de pacientes e internaciones.")
+    title #{pageTitle} | HIS Hospital
+    link(rel="stylesheet", href="/css/bootstrap.min.css")
     link(rel="stylesheet", href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css")
-    style.
-      body {
-        display: flex;
-        min-height: 100vh;
-        background-color: #f4f6f9;
-      }
-      .sidebar {
-        min-width: 250px;
-        max-width: 250px;
-        background-color: #343a40;
-        color: #fff;
-        display: flex;
-        flex-direction: column;
-      }
-      .sidebar .brand {
-        font-size: 1.2rem;
-        font-weight: bold;
-        padding: 1.5rem 1rem;
-        background-color: #0d6efd;
-        color: white;
-        text-align: center;
-        text-decoration: none;
-      }
-      .sidebar a.nav-link {
-        color: #c2c7d0;
-        padding: 10px 20px;
-        border-radius: 4px;
-        margin: 4px 10px;
-        transition: all 0.3s;
-      }
-      .sidebar a.nav-link:hover, .sidebar a.nav-link.active {
-        background-color: #0d6efd;
-        color: #fff;
-      }
-      .sidebar a.nav-link i {
-        width: 25px;
-      }
-      .content {
-        flex-grow: 1;
-        display: flex;
-        flex-direction: column;
-      }
-      .topbar {
-        background-color: #fff;
-        padding: 15px 20px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.08);
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
+    link(rel="stylesheet", href="/css/his-theme.css")
+  body.his-app
+    .his-app-shell
+      nav#hisSidebar.his-sidebar.offcanvas-lg.offcanvas-start(tabindex="-1", aria-labelledby="hisSidebarLabel", aria-label="Navegación principal")
+        .offcanvas-header.his-mobile-sidebar-head
+          a.his-brand(href="/", aria-label="Ir al inicio del Sistema HIS")
+            span.his-brand-mark
+              i.fas.fa-heart-pulse(aria-hidden="true")
+            span.his-brand-copy
+              strong HIS Hospital
+              small Gestión clínica
+          button.btn-close.btn-close-white(type="button", data-bs-dismiss="offcanvas", data-bs-target="#hisSidebar", aria-label="Cerrar menú")
 
-  body
-    //- Lógica de roles
-    - const userRole = user ? (user.rol || '').toLowerCase().trim() : ''
-    - const isEnfermero = userRole === 'enfermero' || userRole === 'enfermera'
-    - const isMedico = userRole === 'medico' || userRole === 'médico'
-    - const isRecepcion = userRole === 'recepcion' || userRole === 'recepción'
-    - const isAdmin = userRole === 'admin' || userRole === 'administrador'
+        .his-sidebar-brand.d-none.d-lg-flex
+          a.his-brand(href="/", aria-label="Ir al inicio del Sistema HIS")
+            span.his-brand-mark
+              i.fas.fa-heart-pulse(aria-hidden="true")
+            span.his-brand-copy
+              strong HIS Hospital
+              small Gestión clínica
 
-    // SIDEBAR
-    nav.sidebar
-      a.brand(href="/") 
-        i.fas.fa-hospital.me-2
-        | Sistema HIS
+        .offcanvas-body.his-sidebar-body
+          .his-nav-caption Navegación principal
+          ul.nav.flex-column.his-nav-list
+            li.nav-item
+              a.nav-link(class=activeDashboard ? 'is-active' : '', href="/")
+                i.fas.fa-gauge-high(aria-hidden="true")
+                span Panel principal
+            if isAdmin || isRecepcion || isMedico || isEnfermero
+              li.nav-item
+                a.nav-link(class=activePatients ? 'is-active' : '', href="/pacientes")
+                  i.fas.fa-users(aria-hidden="true")
+                  span Pacientes
+            if isAdmin || isRecepcion || isMedico || isEnfermero
+              li.nav-item
+                a.nav-link(class=activeAdmissions ? 'is-active' : '', href="/admisiones")
+                  i.fas.fa-hospital-user(aria-hidden="true")
+                  span Admisiones / Internados
+            if isAdmin || isMedico || isEnfermero
+              li.nav-item
+                a.nav-link(class=activeEvaluations ? 'is-active' : '', href="/evaluaciones")
+                  i.fas.fa-notes-medical(aria-hidden="true")
+                  span Evaluaciones y controles
+            if isAdmin || isRecepcion || isMedico || isEnfermero
+              li.nav-item
+                a.nav-link(class=activeBeds ? 'is-active' : '', href="/camas")
+                  i.fas.fa-bed(aria-hidden="true")
+                  span Gestión de camas
+            if isAdmin || isRecepcion || isMedico
+              li.nav-item
+                a.nav-link(class=activeAppointments ? 'is-active' : '', href="/turnos")
+                  i.fas.fa-calendar-check(aria-hidden="true")
+                  span Turnos y agenda
+            if isAdmin || isMedico
+              li.nav-item
+                a.nav-link(class=activeAdmissions ? 'is-active' : '', href="/altas")
+                  i.fas.fa-file-circle-check(aria-hidden="true")
+                  span Historial de altas
+            if isAdmin || isRecepcion
+              li.nav-item
+                a.nav-link(class=activeDoctors ? 'is-active' : '', href="/medicos")
+                  i.fas.fa-user-doctor(aria-hidden="true")
+                  span Plantel médico
 
-      .mt-3.mb-2.px-3.text-uppercase.text-secondary.small.fw-bold Menú Principal
-      ul.nav.flex-column
-        li.nav-item
-          a.nav-link(href="/")
-            i.fas.fa-tachometer-alt
-            | Dashboard
-            
-        //- Todos los roles clínicos y administrativos ven a los Pacientes
-        if isAdmin || isRecepcion || isMedico || isEnfermero
-          li.nav-item
-            a.nav-link(href="/pacientes")
-              i.fas.fa-users
-              | Pacientes
+          if isAdmin
+            .his-nav-caption.his-nav-caption-spaced Administración
+            ul.nav.flex-column.his-nav-list
+              li.nav-item
+                a.nav-link(class=activeRooms ? 'is-active' : '', href="/habitaciones")
+                  i.fas.fa-door-open(aria-hidden="true")
+                  span Habitaciones
+              li.nav-item
+                a.nav-link(class=activeWings ? 'is-active' : '', href="/alas")
+                  i.fas.fa-layer-group(aria-hidden="true")
+                  span Alas y sectores
+              li.nav-item
+                a.nav-link(class=activeUsers ? 'is-active' : '', href="/usuarios")
+                  i.fas.fa-user-shield(aria-hidden="true")
+                  span Usuarios y permisos
 
-        //- Enfermeros, Médicos, Recepción y Admin DEBEN ver las Internaciones (Admisiones)
-        if isAdmin || isRecepcion || isMedico || isEnfermero
-          li.nav-item
-            a.nav-link(href="/admisiones")
-              i.fas.fa-procedures
-              | Admisiones / Internados
+          .his-sidebar-spacer
+          .his-sidebar-account
+            .his-account-card
+              span.his-account-avatar
+                i.fas.fa-user(aria-hidden="true")
+              span.his-account-copy
+                strong= displayName
+                small= roleLabel
+            a.his-account-link(href=user ? ("/usuarios/editar/" + user.id_usuario) : "/")
+              i.fas.fa-gear(aria-hidden="true")
+              span Mi perfil
+            form(action="/auth/logout", method="POST", class="his-logout-form")
+              button.his-account-link.his-logout-button(type="submit")
+                i.fas.fa-arrow-right-from-bracket(aria-hidden="true")
+                span Cerrar sesión
 
-        //- Enfermeros, Recepción y Admin manejan las Camas
-        if isAdmin || isRecepcion || isEnfermero
-          li.nav-item
-            a.nav-link(href="/camas")
-              i.fas.fa-bed
-              | Gestión de Camas
+      .his-content
+        header.his-topbar
+          .his-topbar-main
+            button.his-menu-toggle.d-lg-none(type="button", data-bs-toggle="offcanvas", data-bs-target="#hisSidebar", aria-controls="hisSidebar", aria-label="Abrir menú")
+              i.fas.fa-bars(aria-hidden="true")
+            .his-page-heading
+              span.his-eyebrow Sistema de información hospitalaria
+              h1= pageTitle
+          .his-topbar-right
+            .his-system-status
+              span.his-status-dot
+              span Sistema disponible
+            .his-topbar-user
+              span.his-topbar-avatar
+                i.fas.fa-user(aria-hidden="true")
+              span.his-topbar-user-copy
+                strong= displayName
+                small= roleLabel
 
-        //- Turnos (Recepción, Admin, Médicos)
-        if isAdmin || isRecepcion || isMedico
-          li.nav-item
-            a.nav-link(href="/turnos")
-              i.fas.fa-calendar-check
-              | Turnos
+        main.his-main
+          block content
 
-        //- Plantel Médico (Admin, Recepción)
-        if isAdmin || isRecepcion
-          li.nav-item
-            a.nav-link(href="/medicos")
-              i.fas.fa-user-md
-              | Plantel Médico
-
-        //- Usuarios (Solo Admin)
-        if isAdmin
-          .mt-4.mb-2.px-3.text-uppercase.text-secondary.small.fw-bold Sistema
-          li.nav-item
-            a.nav-link(href="/usuarios")
-              i.fas.fa-user-cog
-              | Gestión de Usuarios
-
-      .mt-auto
-        ul.nav.flex-column.mb-3
-          li.nav-item
-            a.nav-link.text-info(href="/perfil")
-              i.fas.fa-user-circle
-              | Mi Perfil
-          li.nav-item
-            a.nav-link.text-danger(href="/auth/logout")
-              i.fas.fa-sign-out-alt
-              | Cerrar Sesión
-
-    // CONTENIDO PRINCIPAL
-    .content
-      // TOPBAR
-      header.topbar
-        div
-          //- Espacio para breadcrumbs o título de página
-        div.text-muted
-          if user
-            span Bienvenido, 
-            strong #{user.nombre_usuario || user.email} 
-            span.badge.bg-primary.ms-2 #{user.rol}
-          else
-            span Invitado
-
-      // DINÁMICO
-      main.p-4
-        block content
-
-    // Scripts de Bootstrap
-    script(src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js")
+    script(src="/js/bootstrap.bundle.min.js")
+    script(src="/js/live-search.js" defer)

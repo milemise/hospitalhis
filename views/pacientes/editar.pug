@@ -18,7 +18,12 @@ block content
         h4.mb-0 Editar Datos Demográficos: #{paciente.nombre} #{paciente.apellido}
       
       .card-body.p-4
+        if esIdentidadProvisoria
+          .alert.alert-warning
+            strong Identidad provisoria.
+            |  No crees otra ficha. Cuando se identifique a la persona, actualizá este mismo registro con su nombre, apellido, DNI y fecha de nacimiento reales. Así se conservan las internaciones y controles ya asociados.
         form(action=`/pacientes/actualizar/${paciente.id_paciente}`, method="POST")
+          input(type="hidden", name="return_to", value=returnTo)
           .row.g-3
             .col-md-6
               label.form-label.fw-bold Nombre
@@ -38,7 +43,9 @@ block content
               - if (paciente.fecha_nacimiento) {
               -   try { fechaFormateada = new Date(paciente.fecha_nacimiento).toISOString().split('T')[0]; } catch(e) { fechaFormateada = paciente.fecha_nacimiento; }
               - }
-              input.form-control(type="date", name="fecha_nacimiento", value=fechaFormateada, required)
+              input.form-control(type="date", name="fecha_nacimiento", value=(esIdentidadProvisoria ? '' : fechaFormateada), required)
+              if esIdentidadProvisoria
+                .form-text La fecha anterior era un valor técnico provisional; ingresá la fecha real al confirmar la identidad.
             
             .col-md-6
               label.form-label.fw-bold Género
@@ -77,5 +84,5 @@ block content
                 label.form-check-label.fw-bold(for="switchActivo") Paciente Activo en el Sistema
           
           .card-footer.bg-white.text-end.mt-4.pb-0.pe-0.border-0
-            a.btn.btn-secondary.me-2(href="/pacientes") Cancelar
+            a.btn.btn-secondary.me-2(href=returnTo) Cancelar
             button.btn.btn-primary(type="submit") Actualizar Datos

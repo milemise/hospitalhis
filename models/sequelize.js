@@ -13,10 +13,10 @@ if (isProduction) {
     dialect: 'postgres',
     protocol: 'postgres',
     logging: false,
-    dialectOptions: {
+    dialectOptions: process.env.DB_SSL === 'false' ? {} : {
       ssl: {
         require: true,
-        rejectUnauthorized: false
+        rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false'
       }
     },
     define: {
@@ -35,18 +35,16 @@ if (isProduction) {
 } else {
   const { DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT } = process.env;
 
-  if (!DB_NAME || !DB_USER || !DB_PASSWORD || !DB_HOST) {
-    throw new Error('Faltan variables de entorno para la base de datos local (DB_NAME, DB_USER, DB_PASSWORD, DB_HOST).');
+  if (!DB_NAME || !DB_USER || !DB_HOST) {
+    throw new Error('Faltan variables de entorno para la base de datos local (DB_NAME, DB_USER, DB_HOST).');
   }
 
-  sequelize = new Sequelize(DB_NAME, DB_USER, DB_PASSWORD, {
+  sequelize = new Sequelize(DB_NAME, DB_USER, DB_PASSWORD || null, {
     host: DB_HOST,
     port: DB_PORT || 5432,
     dialect: 'postgres',
     logging: false,
-    dialectOptions: {
-      ssl: false 
-    },
+    dialectOptions: { ssl: false },
     define: {
       freezeTableName: true,
       underscored: true,

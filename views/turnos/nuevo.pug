@@ -13,6 +13,7 @@ block content
               .alert.alert-danger #{error}
 
             form(action="/turnos", method="POST")
+              input(type="hidden", name="return_to", value=returnTo)
               .mb-3
                 label.form-label.fw-bold Paciente
                 select.form-select(name="id_paciente", required)
@@ -29,15 +30,15 @@ block content
 
               .mb-3
                 label.form-label.fw-bold Fecha y Hora
-                input.form-control(type="datetime-local", name="fecha_hora", required)
+                input.form-control(type="datetime-local", name="fecha_hora", min=(new Date(Date.now() - new Date().getTimezoneOffset() * 60000)).toISOString().slice(0, 16), required)
+                .form-text Solo se pueden agendar turnos futuros para pacientes y médicos activos.
 
               .mb-4
                 label.form-label.fw-bold Estado
                 select.form-select(name="estado", required)
-                  option(value="confirmado") Confirmado
                   option(value="pendiente", selected) Pendiente
-                  option(value="cancelado") Cancelado
+                  option(value="confirmado") Confirmado
 
               .d-flex.justify-content-end
-                a.btn.btn-secondary.me-2(href="/turnos") Cancelar
+                a.btn.btn-secondary.me-2(href=returnTo) Cancelar
                 button.btn.btn-primary(type="submit") Guardar Turno

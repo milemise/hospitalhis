@@ -7,6 +7,7 @@ block content
         .card-header.bg-primary.text-white.py-3
           h1.h4.mb-0 Editar Cama ##{cama.numero} (Hab: #{cama.habitacion.numero})
         form(action="/camas/actualizar/" + cama.id_cama, method="POST")
+          input(type="hidden", name="return_to", value=returnTo)
           .card-body.p-4
             .mb-3
               label.form-label(for="id_habitacion") Habitación
@@ -15,42 +16,15 @@ block content
                   option(value=h.id_habitacion, selected=(h.id_habitacion === cama.id_habitacion))= `Hab: ${h.numero} (Ala: ${h.ala.nombre}, Tipo: ${h.tipo})`
             .mb-3
               label.form-label(for="numero") Número de Cama
-              input.form-control#numero(type="text", name="numero", value=cama.numero, required)
-            .mb-3
-              label.form-label(for="estado") Estado
-              select.form-select#estado(name="estado", required)
-                option(value="Libre", selected=(cama.estado === 'Libre')) Libre
-                option(value="Ocupada", selected=(cama.estado === 'Ocupada')) Ocupada
-                option(value="En Limpieza", selected=(cama.estado === 'En Limpieza')) En Limpieza
-                option(value="Fuera de Servicio", selected=(cama.estado === 'Fuera de Servicio')) Fuera de Servicio
+              input.form-control#numero(type="text", name="numero", maxlength="10", value=cama.numero, required)
             #generoAsignadoField.mb-3
-              label.form-label(for="genero_asignado") Género Asignado (solo para habitaciones compartidas)
+              label.form-label(for="genero_asignado") Reserva de cama por sexo (opcional)
               select.form-select#genero_asignado(name="genero_asignado")
-                option(value="", selected=(!cama.genero_asignado)) Mixto / No Asignado
+                option(value="", selected=(!cama.genero_asignado)) Sin restricción
                 option(value="M", selected=(cama.genero_asignado === 'M')) Masculino
                 option(value="F", selected=(cama.genero_asignado === 'F')) Femenino
+              .form-text Esta restricción se verifica al asignar una internación.
           .card-footer.text-end.bg-light
-            a.btn.btn-secondary(href="/camas") Cancelar
+            a.btn.btn-secondary(href=returnTo) Cancelar
             button.btn.btn-primary.ms-2(type="submit") Actualizar Cama
 
-block scripts append
-  script.
-    const habitacionSelect = document.getElementById('id_habitacion');
-    const generoAsignadoField = document.getElementById('generoAsignadoField');
-    const generoAsignadoSelect = generoAsignadoField.querySelector('select[name="genero_asignado"]');
-    const habitacionesData = !{JSON.stringify(habitaciones)};
-
-    function toggleGeneroAsignado() {
-      const selectedHabitacionId = habitacionSelect.value;
-      const selectedHabitacion = habitacionesData.find(h => h.id_habitacion == selectedHabitacionId);
-
-      if (selectedHabitacion && selectedHabitacion.tipo === 'Compartida') {
-        generoAsignadoField.style.display = 'block';
-      } else {
-        generoAsignadoField.style.display = 'none';
-        generoAsignadoSelect.value = '';
-      }
-    }
-
-    habitacionSelect.addEventListener('change', toggleGeneroAsignado);
-    document.addEventListener('DOMContentLoaded', toggleGeneroAsignado);

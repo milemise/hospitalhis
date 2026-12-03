@@ -15,8 +15,12 @@ block content
               strong Nombre: 
               | #{paciente.nombre} #{paciente.apellido}
             p
-              strong DNI: 
-              | #{paciente.dni}
+              if String(paciente.dni || "").startsWith("NN-") || String(paciente.dni || "").startsWith("EMERG_")
+                strong Identificador provisorio: 
+                | #{paciente.dni}
+              else
+                strong DNI: 
+                | #{paciente.dni}
             p
               strong Género: 
               | #{paciente.genero}
@@ -65,4 +69,4 @@ block content
             | Este paciente no se encuentra internado actualmente en el sistema.
 
       .card-footer.bg-light.text-end
-        a.btn.btn-secondary(href="/pacientes") Volver a la Lista
+        a.btn.btn-secondary(href=returnTo || "/pacientes") Volver a la Lista

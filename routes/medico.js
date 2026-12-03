@@ -1,17 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const medicoController = require('../controllers/medicoController');
+const { isAuthenticated, allowRoles } = require('../middlewares/authMiddleware');
 
-const isAuthenticated = (req, res, next) => {
-    if (req.isAuthenticated()) {
-        return next();
-    }
-    req.flash('error', 'Acceso denegado. Por favor, inicia sesión.');
-    res.redirect('/auth/login');
-};
-
-router.use(isAuthenticated);
-
+router.use(isAuthenticated, allowRoles('admin', 'recepcion'));
 router.get('/', medicoController.listarMedicos);
 router.get('/nuevo', medicoController.formularioNuevo);
 router.post('/', medicoController.guardarMedico);

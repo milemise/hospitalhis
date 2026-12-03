@@ -28,6 +28,7 @@ block content
       
       .card-body.p-4
         form(action="/pacientes", method="POST")
+          input(type="hidden", name="return_to", value=returnTo)
           .row.g-3
             .col-md-6
               label.form-label.fw-bold Nombre
@@ -93,7 +94,7 @@ block content
               textarea.form-control(name="medicamentos_actuales", rows="2", placeholder="Ninguno...")
 
           .card-footer.bg-white.text-end.mt-4.pb-0.pe-0.border-0
-            a.btn.btn-secondary.me-2(href="/pacientes") Cancelar
+            a.btn.btn-secondary.me-2(href=returnTo) Cancelar
             button.btn.btn-success(type="submit") Guardar Paciente
 
   script.

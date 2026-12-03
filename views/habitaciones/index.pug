@@ -1,42 +1,54 @@
 extends ../layout
 
 block content
-  .container.mt-4
-    .card.shadow-lg.p-4
-      .card-header.bg-primary.text-white.py-3
-        .d-flex.justify-content-between.align-items-center
-          h1.h4.mb-0 Gestión de Habitaciones
-          a.btn.btn-info.text-white(href="/habitaciones/nuevo")
-            i.fas.fa-plus-lg.me-1
-            | Nueva Habitación
+  .container-fluid.mt-4
+    .card.shadow-sm.border-0
+      .card-header.bg-primary.text-white.py-3.d-flex.justify-content-between.align-items-center
+        h1.h4.mb-0 Gestión de habitaciones
+        a.btn.btn-light(href="/habitaciones/nuevo?return_to=" + encodeURIComponent(currentUrl))
+          i.fas.fa-plus.me-1
+          | Nueva habitación
       .card-body
-        if habitaciones.length === 0
-          .alert.alert-info.mb-0 No hay habitaciones registradas en el sistema.
+        if success && success.length
+          .alert.alert-success.alert-dismissible.fade.show(role="alert")
+            each mensaje in success
+              div= mensaje
+            button.btn-close(type="button", data-bs-dismiss="alert", aria-label="Cerrar")
+        if error && error.length
+          .alert.alert-danger.alert-dismissible.fade.show(role="alert")
+            each mensaje in error
+              div= mensaje
+            button.btn-close(type="button", data-bs-dismiss="alert", aria-label="Cerrar")
+        if !habitaciones.length
+          .alert.alert-info.mb-0 No hay habitaciones registradas.
         else
           .table-responsive
-            table.table.table-striped.table-hover.align-middle.table-bordered
+            table.table.table-striped.table-hover.align-middle
               thead.table-light
                 tr
-                  th ID
                   th Número
                   th Tipo
-                  th Estado
+                  th Asignación por sexo
                   th Ala
-                  th Camas
+                  th Camas registradas
                   th.text-center Acciones
               tbody
                 each habitacion in habitaciones
                   tr
-                    td #{habitacion.id_habitacion}
-                    td #{habitacion.numero}
-                    td #{habitacion.tipo}
+                    td.fw-semibold= habitacion.numero
+                    td= habitacion.tipo
                     td
-                      - const estadoClass = habitacion.estado === 'Disponible' ? 'bg-success' : habitacion.estado === 'Ocupada' ? 'bg-danger' : 'bg-warning text-dark'
-                      span(class=`badge ${estadoClass}`) #{habitacion.estado}
-                    td #{habitacion.ala ? habitacion.ala.nombre : 'N/A'}
-                    td #{habitacion.camas ? habitacion.camas.length : 0}
+                      span.badge(class=(habitacion.sexo_asignado === 'Masculino' ? 'text-bg-primary' : habitacion.sexo_asignado === 'Femenino' ? 'text-bg-info' : 'text-bg-secondary'))= habitacion.sexo_asignado || 'Mixto'
+                    td= habitacion.ala ? habitacion.ala.nombre : 'Sin ala'
+                    td= habitacion.camas ? habitacion.camas.length : 0
                     td.text-center
-                      .d-inline-flex.gap-2
-                        a.btn.btn-sm.btn-outline-primary(href="/habitaciones/editar/" + habitacion.id_habitacion) Editar
-                        form(action="/habitaciones/eliminar/" + habitacion.id_habitacion, method="POST", onsubmit="return confirm('¿Está seguro de eliminar esta habitación? Esto eliminará todas sus camas si no tienen admisiones activas.');")
-                          button.btn.btn-sm.btn-outline-danger(type="submit") Eliminar
+                      .d-inline-flex.flex-wrap.justify-content-center.gap-2
+                        a.btn.btn-sm.btn-outline-primary(href="/habitaciones/editar/" + habitacion.id_habitacion + "?return_to=" + encodeURIComponent(currentUrl)) Editar
+                        - const maxCamasHabitacion = habitacion.tipo === 'Compartida' ? 2 : 1
+                        - const camasActuales = habitacion.camas ? habitacion.camas.length : 0
+                        if camasActuales < maxCamasHabitacion
+                          a.btn.btn-sm.btn-outline-secondary(href="/camas/nueva?id_habitacion=" + habitacion.id_habitacion + "&return_to=" + encodeURIComponent(currentUrl)) Agregar cama
+                        form(action="/habitaciones/eliminar/" + habitacion.id_habitacion, method="POST", onsubmit="return confirm('¿Eliminar esta habitación? Solo se permite si no tiene camas.');")
+                          input(type="hidden", name="return_to", value=currentUrl)
+                          button.btn.btn-sm.btn-outline-danger(type="submit", disabled=(camasActuales > 0)) Eliminar
+      include ../partials/pagination.pug

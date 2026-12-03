@@ -7,10 +7,11 @@ block content
         .card-header.bg-primary.text-white.py-3
           h1.h4.mb-0 Crear Nueva Ala
         form(action="/alas", method="POST")
+          input(type="hidden", name="return_to", value=returnTo)
           .card-body.p-4
             .form-floating
               input.form-control#nombre(type="text", name="nombre", placeholder="Ej: Ala Norte, UCI, Pediatría", required)
               label(for="nombre") Nombre del Ala
           .card-footer.text-end.bg-light
-            a.btn.btn-secondary(href="/alas") Cancelar
+            a.btn.btn-secondary(href=returnTo) Cancelar
             button.btn.btn-primary.ms-2(type="submit") Guardar Ala

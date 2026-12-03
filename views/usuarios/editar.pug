@@ -7,6 +7,7 @@ block content
         .card-header.bg-primary.text-white.py-3
           h1.h4.mb-0 Editar Usuario: #{usuario.nombre_usuario}
         form(action="/usuarios/actualizar/" + usuario.id_usuario, method="POST")
+          input(type="hidden", name="return_to", value=returnTo)
           .card-body.p-4
             .mb-3
               label.form-label(for="nombre_usuario") Nombre de Usuario
@@ -16,14 +17,17 @@ block content
               input.form-control#email(type="email", name="email", value=usuario.email, required)
             .mb-3
               label.form-label(for="password") Nueva Contraseña (Dejar vacío para no cambiar)
-              input.form-control#password(type="password", name="password", placeholder="••••••••")
-            .mb-3
-              label.form-label(for="rol") Rol
-              select.form-select#rol(name="rol", required)
-                option(value="admin", selected=(usuario.rol === 'admin')) Administrador
-                option(value="medico", selected=(usuario.rol === 'medico')) Médico
-                option(value="enfermero", selected=(usuario.rol === 'enfermero')) Enfermero
-                option(value="recepcion", selected=(usuario.rol === 'recepcion')) Recepción
+              input.form-control#password(type="password", name="password", placeholder="Mínimo 8 caracteres", minlength="8", autocomplete="new-password")
+            if puedeCambiarRol
+              .mb-3
+                label.form-label(for="rol") Rol de acceso
+                select.form-select#rol(name="rol", required)
+                  option(value="admin", selected=(usuario.rol === 'admin')) Administrador
+                  option(value="medico", selected=(usuario.rol === 'medico')) Médico
+                  option(value="enfermero", selected=(usuario.rol === 'enfermero')) Enfermería
+                  option(value="recepcion", selected=(usuario.rol === 'recepcion')) Recepción
+            else
+              p.small.text-muted Tu rol de acceso solo puede ser modificado por un administrador.
           .card-footer.text-end.bg-light
-            a.btn.btn-secondary(href="/usuarios") Cancelar
+            a.btn.btn-secondary(href=returnTo) Cancelar
             button.btn.btn-primary.ms-2(type="submit") Actualizar Usuario

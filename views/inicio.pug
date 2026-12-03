@@ -1,31 +1,129 @@
 extends layout
 
 block content
-  .container-fluid(style="margin: -20px; width: calc(100% + 40px); min-height: calc(100vh - 70px); background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/images/hospital-bg.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat; display: flex; align-items: center; justify-content: center; padding: 40px;")
-    .row.justify-content-center.w-100
-      .col-lg-10
-        .card.shadow-lg.p-5.text-center.border-0.rounded-4.bg-white
-          h1.card-title.display-4.text-primary.fw-bold.mb-4 Gestión Hospitalaria Simplificada
-          p.lead.text-muted.mb-5
-            | Administración de internaciones, pacientes, médicos y recursos.
-          
-          
-          .row.g-4.justify-content-center
-            .col-md-6
-              a(href="/admisiones/nueva").btn.btn-primary.btn-lg.w-100.py-3.shadow-sm
-                span Registrar Nueva Admisión
-            .col-md-6
-              a(href="/pacientes/nuevo").btn.btn-success.btn-lg.w-100.py-3.shadow-sm
-                span Registrar Nuevo Paciente
-          
-          .mt-5.text-muted.small
-            if isAuthenticated && user
-              p.mb-2
-                | Has iniciado sesión como: 
-                span.text-primary.fw-semibold #{user.nombre_usuario || user.nombre || user.email.split('@')[0]}
-                |  con rol: 
-                span.text-primary.fw-semibold #{user.rol}.
-              p Explora las opciones del menú lateral para empezar.
-            else
-              p Por favor, inicia sesión para acceder a todas las funcionalidades del sistema.
-              a(href="/auth/login").text-primary.text-decoration-none.fw-medium.mt-2.d-inline-block Iniciar Sesión aquí
+  .dashboard-wrap
+    if success && success.length > 0
+      each message in success
+        .alert.alert-success.alert-dismissible.fade.show(role="alert")
+          i.fas.fa-circle-check.me-2(aria-hidden="true")
+          = message
+          button.btn-close(type="button", data-bs-dismiss="alert", aria-label="Cerrar")
+    if error && error.length > 0
+      each message in error
+        .alert.alert-danger.alert-dismissible.fade.show(role="alert")
+          i.fas.fa-circle-exclamation.me-2(aria-hidden="true")
+          = message
+          button.btn-close(type="button", data-bs-dismiss="alert", aria-label="Cerrar")
+
+    section.dashboard-hero
+      .dashboard-hero-copy
+        span.dashboard-kicker
+          i.fas.fa-heart-pulse(aria-hidden="true")
+          | Centro de gestión hospitalaria
+        h2 Hola, #{user ? (user.nombre_usuario || user.nombre || user.email) : 'bienvenido/a'}
+        p Desde este panel podés acceder a los módulos de atención, internación y administración habilitados para tu perfil. La información se organiza para facilitar el trabajo diario del equipo.
+        .dashboard-hero-actions
+          if isEnfermero
+            a.btn.btn-light.btn-lg(href="/admisiones?filtro=activos")
+              i.fas.fa-user-nurse.me-2(aria-hidden="true")
+              | Pacientes internados
+            a.btn.btn-outline-light.btn-lg(href="/camas?estado=En%20Limpieza")
+              i.fas.fa-soap.me-2(aria-hidden="true")
+              | Camas en limpieza
+          else if isMedico
+            a.btn.btn-light.btn-lg(href="/evaluaciones")
+              i.fas.fa-file-medical.me-2(aria-hidden="true")
+              | Evoluciones clínicas
+            a.btn.btn-outline-light.btn-lg(href="/turnos")
+              i.fas.fa-calendar-check.me-2(aria-hidden="true")
+              | Agenda médica
+            a.btn.btn-outline-light.btn-lg(href="/camas")
+              i.fas.fa-bed.me-2(aria-hidden="true")
+              | Disponibilidad de camas
+          else
+            a.btn.btn-light.btn-lg(href="/admisiones")
+              i.fas.fa-hospital-user.me-2(aria-hidden="true")
+              | Ver internaciones
+            if isAdmin || isRecepcion
+              a.btn.btn-outline-light.btn-lg(href="/admisiones/nueva")
+                i.fas.fa-plus.me-2(aria-hidden="true")
+                | Nueva admisión
+      .dashboard-hero-art(aria-hidden="true")
+        i.fas.fa-heart-pulse
+
+    section
+      .dashboard-section-head
+        div
+          h3 Accesos directos
+          p Ingresá a los módulos que utilizás durante tu jornada.
+      .dashboard-grid
+        if isAdmin || isRecepcion || isMedico || isEnfermero
+          a.dashboard-link-card(href="/pacientes")
+            span.dashboard-link-icon
+              i.fas.fa-users(aria-hidden="true")
+            span.dashboard-link-copy
+              strong Pacientes
+              span Consulta el padrón y accedé a las historias clínicas autorizadas.
+            i.fas.fa-arrow-up-right-from-square.dashboard-link-arrow(aria-hidden="true")
+        if isAdmin || isRecepcion || isMedico || isEnfermero
+          a.dashboard-link-card(href="/admisiones")
+            span.dashboard-link-icon
+              i.fas.fa-hospital-user(aria-hidden="true")
+            span.dashboard-link-copy
+              strong Admisiones e internaciones
+              span Revisá ingresos, estados, asignaciones y evolución de internaciones.
+            i.fas.fa-arrow-up-right-from-square.dashboard-link-arrow(aria-hidden="true")
+        if isAdmin || isMedico || isEnfermero
+          a.dashboard-link-card(href="/evaluaciones")
+            span.dashboard-link-icon
+              i.fas.fa-notes-medical(aria-hidden="true")
+            span.dashboard-link-copy
+              strong Evaluaciones y controles
+              if isEnfermero
+                span Registrá controles, signos vitales, observaciones y planes de cuidado de pacientes internados.
+              else if isMedico
+                span Consultá evoluciones, diagnósticos y planes de tratamiento de pacientes internados.
+              else
+                span Consultá los registros clínicos y controles del equipo asistencial.
+            i.fas.fa-arrow-up-right-from-square.dashboard-link-arrow(aria-hidden="true")
+        if isAdmin || isRecepcion || isMedico || isEnfermero
+          a.dashboard-link-card(href="/camas")
+            span.dashboard-link-icon
+              i.fas.fa-bed(aria-hidden="true")
+            span.dashboard-link-copy
+              strong Gestión de camas
+              if isMedico
+                span Consultá la ubicación, ocupación y disponibilidad de camas de tus pacientes.
+              else if isEnfermero
+                span Consultá la disponibilidad y gestioná la limpieza de camas.
+              else
+                span Consultá disponibilidad y administrá el estado de las camas.
+            i.fas.fa-arrow-up-right-from-square.dashboard-link-arrow(aria-hidden="true")
+        if isAdmin || isRecepcion || isMedico
+          a.dashboard-link-card(href="/turnos")
+            span.dashboard-link-icon
+              i.fas.fa-calendar-check(aria-hidden="true")
+            span.dashboard-link-copy
+              strong Turnos y agenda
+              span Organizá y consultá los turnos de atención médica.
+            i.fas.fa-arrow-up-right-from-square.dashboard-link-arrow(aria-hidden="true")
+        if isAdmin || isRecepcion
+          a.dashboard-link-card(href="/medicos")
+            span.dashboard-link-icon
+              i.fas.fa-user-doctor(aria-hidden="true")
+            span.dashboard-link-copy
+              strong Plantel médico
+              span Consultá profesionales, especialidades y datos de contacto.
+            i.fas.fa-arrow-up-right-from-square.dashboard-link-arrow(aria-hidden="true")
+        if isAdmin
+          a.dashboard-link-card(href="/usuarios")
+            span.dashboard-link-icon
+              i.fas.fa-user-shield(aria-hidden="true")
+            span.dashboard-link-copy
+              strong Usuarios y permisos
+              span Administrá las cuentas de acceso y sus perfiles de trabajo.
+            i.fas.fa-arrow-up-right-from-square.dashboard-link-arrow(aria-hidden="true")
+
+    .dashboard-note
+      i.fas.fa-shield-heart(aria-hidden="true")
+      span El acceso a cada módulo depende de los permisos asignados a tu usuario. Cerrá tu sesión al terminar de utilizar el sistema.

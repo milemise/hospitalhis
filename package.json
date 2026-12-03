@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node app.js",
     "dev": "cross-env NODE_ENV=development nodemon app.js",
-    "test": "jest"
+    "test": "node ./node_modules/jest/bin/jest.js --runInBand"
   },
   "keywords": [
     "HIS",

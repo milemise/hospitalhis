@@ -6,8 +6,25 @@ block content
       .card-header.bg-primary.text-white.py-3
         h1.h4.mb-0 Historial de Altas
       .card-body
+        form.mb-4(action="/altas", method="GET", role="search")
+          .row.g-2.align-items-center
+            .col-md-8.col-lg-9
+              .input-group
+                span.input-group-text
+                  i.fas.fa-search(aria-hidden="true")
+                input.form-control(type="search", name="buscar", value=buscar, placeholder="Buscar por paciente, DNI, médico, diagnóstico o número de alta...", data-live-search="altas", autocomplete="off", aria-label="Buscar en el historial de altas")
+                button.btn.btn-primary(type="submit") Buscar
+            .col-md-4.col-lg-3
+              if buscar
+                a.btn.btn-outline-secondary.w-100(href="/altas")
+                  i.fas.fa-xmark.me-1(aria-hidden="true")
+                  | Limpiar búsqueda
         if altas.length === 0
-          .alert.alert-info.mb-0 No hay altas registradas en el sistema.
+          .alert.alert-info.mb-0
+            if buscar
+              | No hay altas que coincidan con “#{buscar}”. Probá con otro nombre, DNI, médico o diagnóstico.
+            else
+              | Todavía no hay altas registradas en el sistema.
         else
           .table-responsive
             table.table.table-striped.table-hover.align-middle.table-bordered
@@ -34,4 +51,5 @@ block content
                       else
                         span.text-muted N/A
                     td.text-center
-                      a.btn.btn-sm.btn-outline-primary(href="/admisiones/detalles/" + alta.id_admision) Ver Admisión
+                      a.btn.btn-sm.btn-outline-primary(href="/admisiones/detalles/" + alta.id_admision + "?return_to=" + encodeURIComponent(currentUrl)) Ver Admisión
+      include ../partials/pagination.pug

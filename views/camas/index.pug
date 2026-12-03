@@ -1,262 +1,331 @@
 extends ../layout
 
 block content
-  style.
-    .cama-box { transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; }
-    .cama-box:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important; }
+  - const rolCamas = String(user && user.rol || '').trim().toLowerCase()
+  - const puedeRegularizarOcupada = puedeGestionarEstadoCama
+  .bed-management-page
+    .bed-page-intro
+      .bed-page-intro-copy
+        span.bed-kicker Gestión de internación
+        h2 Ocupación y disponibilidad
+        p Visualizá la ocupación por ala y habitación. La higiene se gestiona desde enfermería y administración; el médico y recepción consultan disponibilidad.
+      if puedeAdministrarInfraestructura
+        .bed-page-actions
+          a.btn.btn-primary(href="/camas/nueva")
+            i.fas.fa-plus.me-2(aria-hidden="true")
+            | Agregar cama
+          a.btn.btn-outline-primary(href="/habitaciones/nuevo?return_to=" + encodeURIComponent(currentUrl))
+            i.fas.fa-door-open.me-2(aria-hidden="true")
+            | Nueva habitación
+          a.btn.btn-outline-secondary(href="/alas/nuevo?return_to=" + encodeURIComponent(currentUrl))
+            i.fas.fa-layer-group.me-2(aria-hidden="true")
+            | Nueva ala
+          a.btn.btn-light(href="/habitaciones?return_to=" + encodeURIComponent(currentUrl)) Administrar habitaciones
+          a.btn.btn-light(href="/alas?return_to=" + encodeURIComponent(currentUrl)) Administrar alas
 
-  .container-fluid.mt-4
     if error && error.length > 0
-      .alert.alert-danger.alert-dismissible.fade.show
-        | #{error}
-        button.btn-close(type="button", data-bs-dismiss="alert")
+      each message in error
+        .alert.alert-danger.alert-dismissible.fade.show(role="alert")
+          i.fas.fa-circle-exclamation.me-2(aria-hidden="true")
+          = message
+          button.btn-close(type="button", data-bs-dismiss="alert", aria-label="Cerrar")
+    if filtrosLegacyMultiples
+      .alert.alert-warning(role="status")
+        i.fas.fa-filter-circle-xmark.me-2(aria-hidden="true")
+        | Se limpiaron filtros antiguos que estaban combinados. Ahora se aplica un solo criterio por vez.
     if success && success.length > 0
-      .alert.alert-success.alert-dismissible.fade.show
-        | #{success}
-        button.btn-close(type="button", data-bs-dismiss="alert")
+      each message in success
+        .alert.alert-success.alert-dismissible.fade.show(role="status")
+          i.fas.fa-circle-check.me-2(aria-hidden="true")
+          = message
+          button.btn-close(type="button", data-bs-dismiss="alert", aria-label="Cerrar")
 
-    .row
-      .col-md-3.mb-4
-        .card.shadow-sm.border-0.rounded-3.mb-3
-          .card-body.p-4
-            h6.fw-bold.text-uppercase.mb-3 Acciones
-            a.btn.btn-primary.w-100.mb-2.py-2(href="/camas/nueva") 
-              i.fas.fa-plus.me-2
-              span Agregar Cama
-            button.btn.btn-outline-primary.w-100.mb-2.py-2(type="button", data-bs-toggle="modal", data-bs-target="#modalHabitacion") 
-              i.fas.fa-door-open.me-2
-              span Nueva Habitación
-            button.btn.btn-outline-dark.w-100.py-2(type="button", data-bs-toggle="modal", data-bs-target="#modalNuevaAla") 
-              i.fas.fa-building.me-2
-              span Nueva Ala
+    if !puedeGestionarEstadoCama
+      .alert.alert-info.d-flex.align-items-start.gap-2(role="status")
+        i.fas.fa-info-circle.mt-1(aria-hidden="true")
+        div
+          if ['recepcion', 'recepción', 'admision', 'admisión'].includes(rolCamas)
+            strong Perfil Recepción: consulta de disponibilidad.
+            |  Para modificar estados de higiene necesitás el rol real Administrador o Enfermería. El nombre visible de la cuenta no determina sus permisos.
+          else if ['medico', 'médico'].includes(rolCamas)
+            strong Perfil Médico: consulta de disponibilidad.
+            |  Los cambios de higiene corresponden a Enfermería y Administración.
+          else
+            strong Permisos de consulta.
+            |  Los cambios de higiene están reservados a Enfermería y Administración.
 
-        .card.shadow-sm.border-0.rounded-3.mb-3
-          .card-body.p-3
-            h6.fw-bold.text-uppercase.mb-3 Disponibilidad
-            .d-grid.gap-2
-              button.btn.btn-outline-dark.btn-sm.filter-btn-disp.active(data-filter="todos") Todas las Camas
-              button.btn.btn-outline-success.btn-sm.filter-btn-disp(data-filter="Libre") Disponibles (Libres)
-              button.btn.btn-outline-danger.btn-sm.filter-btn-disp(data-filter="Ocupada") Ocupadas
-              button.btn.btn-outline-warning.btn-sm.filter-btn-disp(data-filter="En Limpieza") En Limpieza
-              button.btn.btn-outline-secondary.btn-sm.filter-btn-disp(data-filter="Fuera de Servicio") Inactivas
+    .bed-summary-grid
+      .bed-summary-card.bed-summary-total
+        span.bed-summary-icon
+          i.fas.fa-bed(aria-hidden="true")
+        span.bed-summary-copy
+          small Camas registradas
+          strong= resumen.total
+      .bed-summary-card.bed-summary-free
+        span.bed-summary-icon
+          i.fas.fa-check-circle(aria-hidden="true")
+        span.bed-summary-copy
+          small Disponibles
+          strong= resumen.libres
+      .bed-summary-card.bed-summary-occupied
+        span.bed-summary-icon
+          i.fas.fa-user-injured(aria-hidden="true")
+        span.bed-summary-copy
+          small Ocupadas
+          strong= resumen.ocupadas
+      .bed-summary-card.bed-summary-cleaning
+        span.bed-summary-icon
+          i.fas.fa-soap(aria-hidden="true")
+        span.bed-summary-copy
+          small En limpieza
+          strong= resumen.limpieza
+      .bed-summary-card.bed-summary-out
+        span.bed-summary-icon
+          i.fas.fa-ban(aria-hidden="true")
+        span.bed-summary-copy
+          small Fuera de servicio
+          strong= resumen.fueraServicio
+      .bed-summary-card.bed-summary-total
+        span.bed-summary-icon
+          i.fas.fa-layer-group(aria-hidden="true")
+        span.bed-summary-copy
+          small Registros excedentes no asignables
+          strong= resumen.excedentes
 
-        .card.shadow-sm.border-0.rounded-3
-          .card-body.p-3
-            h6.fw-bold.text-uppercase.mb-3 Asignación (Sexo)
-            .d-grid.gap-2
-              button.btn.btn-outline-dark.btn-sm.filter-btn-sex.active(data-sexo="todos") Todos
-              button.btn.btn-outline-info.btn-sm.filter-btn-sex(data-sexo="Masculino") Hombres
-              button.btn.btn-outline-primary.btn-sm.filter-btn-sex(data-sexo="Femenino") Mujeres
-              button.btn.btn-outline-secondary.btn-sm.filter-btn-sex(data-sexo="Mixto") Mixtas
+    .bed-toolbar.card
+      .bed-toolbar-top
+        .bed-toolbar-title
+          h3 Inventario de camas
+          p Seleccioná un criterio para ver las camas correspondientes. Los grupos no se acumulan entre sí; podés combinar un criterio con la búsqueda textual.
+        .bed-results-count#bedVisibleCount(aria-live="polite") #{camasVisibles} camas · #{habitacionesVisibles} habitaciones
+      form.bed-search-form(action="/camas", method="GET", role="search")
+        input(type="hidden", name="criterio", value=filtroActivo.criterio)
+        input(type="hidden", name="valor", value=filtroActivo.valor)
+        .bed-search-field
+          i.fas.fa-search(aria-hidden="true")
+          input.form-control(type="search", name="buscar", value=buscar, placeholder="Buscar por ala, habitación o número de cama...", aria-label="Buscar camas", data-live-search="camas", autocomplete="off")
+          if buscar
+            a.btn.btn-light(href=urlLimpiarBusqueda, aria-label="Limpiar búsqueda")
+              i.fas.fa-xmark.me-1(aria-hidden="true")
+              | Limpiar búsqueda
+          button.btn.btn-primary(type="submit") Buscar
 
-      .col-md-9
-        form.mb-4(action="/camas", method="GET")
-          .input-group.input-group-lg.shadow-sm
-            input.form-control.border-0(type="text", name="buscar", placeholder="Buscar ala, habitación o cama...", value=buscar)
-            button.btn.btn-primary.px-4(type="submit")
-              i.fas.fa-search
-            if buscar
-              a.btn.btn-light.border(href="/camas") Limpiar
+      .bed-filter-groups
+        .bed-filter-group
+          span.bed-filter-label
+            i.fas.fa-sliders(aria-hidden="true")
+            | Estado de cama
+          .bed-filter-options(role="group", aria-label="Filtrar por estado de cama")
+            a.bed-filter-chip(href=urlsFiltros.estado.all, class=((filtroEstado === 'all' && (!filtroActivo.criterio || filtroActivo.criterio === 'estado')) ? 'is-active' : ''), aria-current=(filtroActivo.criterio === 'estado' && filtroEstado === 'all' ? 'true' : null)) Todas
+            a.bed-filter-chip(href=urlsFiltros.estado.Libre, class=(filtroEstado === 'Libre' ? 'is-active' : ''), aria-current=(filtroEstado === 'Libre' ? 'true' : null)) Disponibles (#{resumen.libres})
+            a.bed-filter-chip(href=urlsFiltros.estado.Ocupada, class=(filtroEstado === 'Ocupada' ? 'is-active' : ''), aria-current=(filtroEstado === 'Ocupada' ? 'true' : null)) Ocupadas (#{resumen.ocupadas})
+            a.bed-filter-chip(href=urlsFiltros.estado['En Limpieza'], class=(filtroEstado === 'En Limpieza' ? 'is-active' : ''), aria-current=(filtroEstado === 'En Limpieza' ? 'true' : null)) En limpieza (#{resumen.limpieza})
+            a.bed-filter-chip(href=urlsFiltros.estado['Fuera de Servicio'], class=(filtroEstado === 'Fuera de Servicio' ? 'is-active' : ''), aria-current=(filtroEstado === 'Fuera de Servicio' ? 'true' : null)) Fuera de servicio (#{resumen.fueraServicio})
 
-        if alas && alas.length > 0
-          each ala in alas
-            .card.shadow-sm.mb-4.border-0.rounded-3
-              .card-header.bg-dark.text-white.py-3.d-flex.justify-content-between.align-items-center
-                h5.mb-0
-                  i.fas.fa-hospital-alt.me-2
-                  | #{ala.nombre}
-                button.btn.btn-sm.btn-outline-light(type="button", onclick=`abrirModalEditarAla(${ala.id_ala}, '${ala.nombre}')`)
-                  i.fas.fa-edit.me-1
-                  | Editar Nombre
-              
-              .card-body.bg-light
-                .row.g-3
-                  if ala.habitaciones && ala.habitaciones.length > 0
-                    each hab in ala.habitaciones
-                      .col-md-6.col-lg-4.habitacion-item(data-sexo=hab.sexo_asignado || 'Mixto')
-                        .card.h-100.border-0.shadow-sm
-                          .card-header.bg-white.border-bottom.text-center.py-2
-                            h6.mb-0.text-primary.fw-bold Habitación #{hab.numero}
-                            small.text-muted Tipo: #{hab.tipo} | Sexo: #{hab.sexo_asignado || 'Mixto'}
-                          .card-body.p-2.d-flex.flex-wrap.justify-content-center
-                            if hab.camas && hab.camas.length > 0
-                              each cama in hab.camas
-                                - let bedColor = 'text-success'
-                                - let bedBoxClass = 'border-success bg-success-subtle'
-                                if cama.estado === 'Ocupada'
-                                  - bedColor = 'text-danger'
-                                  - bedBoxClass = 'border-danger bg-danger-subtle'
-                                else if cama.estado === 'En Limpieza'
-                                  - bedColor = 'text-warning'
-                                  - bedBoxClass = 'border-warning bg-warning-subtle'
-                                else if cama.estado === 'Fuera de Servicio'
-                                  - bedColor = 'text-secondary'
-                                  - bedBoxClass = 'border-secondary bg-secondary-subtle'
-                                
-                                div.cama-item(data-estado=cama.estado, style="display:inline-block;")
-                                  .p-2.m-1.border.rounded.text-center.cama-box(class=bedBoxClass, style="width: 80px;", onclick=`abrirModalEditarCama(${cama.id_cama}, '${cama.numero}', '${cama.estado}')`, title="Click para cambiar estado")
-                                    i.fas.fa-bed.fa-2x(class=bedColor)
-                                    .mt-1.small.fw-bold #{cama.numero}
-                            else
-                              p.text-muted.small.mt-2 No hay camas registradas
-                  else
-                    .col-12
-                      .alert.alert-secondary.mb-0 Sin habitaciones registradas.
+        .bed-filter-group
+          .bed-filter-heading
+            span.bed-filter-label
+              i.fas.fa-door-closed(aria-hidden="true")
+              | Asignación de habitación
+            small.bed-filter-hint Restricción configurada para toda la habitación. En el backup actual todas figuran como mixtas.
+          .bed-filter-options(role="group", aria-label="Filtrar por asignación de habitación")
+            a.bed-filter-chip(href=urlsFiltros.habitacion.all, class=((filtroSexoHabitacion === 'all' && (!filtroActivo.criterio || filtroActivo.criterio === 'habitacion')) ? 'is-active' : ''), aria-current=(filtroActivo.criterio === 'habitacion' && filtroSexoHabitacion === 'all' ? 'true' : null)) Todas
+            a.bed-filter-chip(href=urlsFiltros.habitacion.Masculino, title=(resumenFiltros.sexoHabitacion.Masculino === 0 ? 'No hay habitaciones configuradas como masculinas en el inventario actual' : 'Mostrar habitaciones masculinas'), class=(filtroSexoHabitacion === 'Masculino' ? 'is-active' : ''), aria-current=(filtroSexoHabitacion === 'Masculino' ? 'true' : null)) Masculina (#{resumenFiltros.sexoHabitacion.Masculino})
+            a.bed-filter-chip(href=urlsFiltros.habitacion.Femenino, title=(resumenFiltros.sexoHabitacion.Femenino === 0 ? 'No hay habitaciones configuradas como femeninas en el inventario actual' : 'Mostrar habitaciones femeninas'), class=(filtroSexoHabitacion === 'Femenino' ? 'is-active' : ''), aria-current=(filtroSexoHabitacion === 'Femenino' ? 'true' : null)) Femenina (#{resumenFiltros.sexoHabitacion.Femenino})
+            a.bed-filter-chip(href=urlsFiltros.habitacion.Mixto, class=(filtroSexoHabitacion === 'Mixto' ? 'is-active' : ''), aria-current=(filtroSexoHabitacion === 'Mixto' ? 'true' : null)) Mixta (#{resumenFiltros.sexoHabitacion.Mixto})
+
+        .bed-filter-group
+          .bed-filter-heading
+            span.bed-filter-label
+              i.fas.fa-user-tag(aria-hidden="true")
+              | Reserva individual de cama
+            small.bed-filter-hint Restricción guardada en cada cama: M, F o sin reserva.
+          .bed-filter-options(role="group", aria-label="Filtrar por reserva individual de cama")
+            a.bed-filter-chip(href=urlsFiltros.reserva.all, class=((filtroGeneroCama === 'all' && (!filtroActivo.criterio || filtroActivo.criterio === 'reserva')) ? 'is-active' : ''), aria-current=(filtroActivo.criterio === 'reserva' && filtroGeneroCama === 'all' ? 'true' : null)) Todas
+            a.bed-filter-chip(href=urlsFiltros.reserva.M, class=(filtroGeneroCama === 'M' ? 'is-active' : ''), aria-current=(filtroGeneroCama === 'M' ? 'true' : null)) Masculino (#{resumenFiltros.generoCama.M})
+            a.bed-filter-chip(href=urlsFiltros.reserva.F, class=(filtroGeneroCama === 'F' ? 'is-active' : ''), aria-current=(filtroGeneroCama === 'F' ? 'true' : null)) Femenino (#{resumenFiltros.generoCama.F})
+            a.bed-filter-chip(href=urlsFiltros.reserva.none, class=(filtroGeneroCama === 'none' ? 'is-active' : ''), aria-current=(filtroGeneroCama === 'none' ? 'true' : null)) Sin reserva (#{resumenFiltros.generoCama.none})
+
+        .bed-filter-group
+          .bed-filter-heading
+            span.bed-filter-label
+              i.fas.fa-user-check(aria-hidden="true")
+              | Sexo del paciente internado
+            small.bed-filter-hint Muestra el sexo registrado del paciente vinculado a una internación activa, no la configuración de la cama.
+          .bed-filter-options(role="group", aria-label="Filtrar por sexo del paciente actualmente internado")
+            a.bed-filter-chip(href=urlsFiltros.paciente.all, class=((filtroSexoOcupante === 'all' && (!filtroActivo.criterio || filtroActivo.criterio === 'paciente')) ? 'is-active' : ''), aria-current=(filtroActivo.criterio === 'paciente' && filtroSexoOcupante === 'all' ? 'true' : null)) Todos
+            a.bed-filter-chip(href=urlsFiltros.paciente.Masculino, class=(filtroSexoOcupante === 'Masculino' ? 'is-active' : ''), aria-current=(filtroSexoOcupante === 'Masculino' ? 'true' : null)) Masculino (#{resumenFiltros.sexoOcupante.Masculino})
+            a.bed-filter-chip(href=urlsFiltros.paciente.Femenino, class=(filtroSexoOcupante === 'Femenino' ? 'is-active' : ''), aria-current=(filtroSexoOcupante === 'Femenino' ? 'true' : null)) Femenino (#{resumenFiltros.sexoOcupante.Femenino})
+            a.bed-filter-chip(href=urlsFiltros.paciente.other, class=(filtroSexoOcupante === 'other' ? 'is-active' : ''), aria-current=(filtroSexoOcupante === 'other' ? 'true' : null)) Otro / no especificado (#{resumenFiltros.sexoOcupante.other})
+            a.bed-filter-chip(href=urlsFiltros.paciente.none, class=(filtroSexoOcupante === 'none' ? 'is-active' : ''), aria-current=(filtroSexoOcupante === 'none' ? 'true' : null)) Sin paciente activo (#{resumenFiltros.sexoOcupante.none})
+            a.bed-filter-chip(href=urlsFiltros.paciente.conflict, class=(filtroSexoOcupante === 'conflict' ? 'is-active' : ''), aria-current=(filtroSexoOcupante === 'conflict' ? 'true' : null)) Conflicto de registros (#{resumenFiltros.sexoOcupante.conflict})
+
+      if hayFiltros || buscar
+        .bed-active-filters(aria-live="polite")
+          span.fw-semibold Filtros aplicados:
+          if buscar
+            span.bed-active-filter Búsqueda: #{buscar}
+          if filtroEstado !== 'all'
+            span.bed-active-filter Estado: #{filtroEstado}
+          if filtroSexoHabitacion !== 'all'
+            span.bed-active-filter Habitación: #{filtroSexoHabitacion}
+          if filtroGeneroCama !== 'all'
+            span.bed-active-filter Reserva: #{filtroGeneroCama === 'M' ? 'Masculina' : filtroGeneroCama === 'F' ? 'Femenina' : 'Sin reserva'}
+          if filtroSexoOcupante !== 'all'
+            span.bed-active-filter Paciente: #{filtroSexoOcupante === 'other' ? 'Otro / no especificado' : filtroSexoOcupante === 'none' ? 'Sin paciente activo' : filtroSexoOcupante === 'conflict' ? 'Conflicto' : filtroSexoOcupante}
+
+      .bed-toolbar-footer
+        if hayFiltros || buscar
+          span.small.text-muted Elegí un criterio por vez. Al seleccionar otro grupo, el anterior se limpia automáticamente; la búsqueda textual se conserva.
+          a.btn.btn-sm.btn-outline-secondary(href=urlLimpiarFiltros)
+            i.fas.fa-filter-circle-xmark.me-1(aria-hidden="true")
+            | Limpiar todos los filtros
         else
-          .alert.alert-info No se encontraron resultados.
+          span.small.text-muted Seleccioná un criterio para filtrar el inventario.
 
-  .modal.fade#modalEditarCama(tabindex="-1")
-    .modal-dialog.modal-dialog-centered.modal-sm
-      .modal-content.border-0.shadow
-        .modal-header.bg-warning.text-dark
-          h5.modal-title Editar Cama
-          button.btn-close(type="button", data-bs-dismiss="modal")
-        form#formEditarCama(method="POST")
-          .modal-body.text-center
-            p.mb-2 Cama seleccionada:
-            h4.fw-bold.text-primary#spanNumeroCama
-            .mb-3.mt-3.text-start
-              label.form-label Estado Actual
-              select.form-select#selectEstadoCama(name="estado", required)
-                option(value="Libre") Libre (Disponible)
-                option(value="Ocupada") Ocupada
-                option(value="En Limpieza") En Limpieza
-                option(value="Fuera de Servicio") Fuera de Servicio
-          .modal-footer.bg-light
-            button.btn.btn-secondary(type="button", data-bs-dismiss="modal") Cancelar
-            button.btn.btn-warning(type="submit") Guardar
-
-  .modal.fade#modalHabitacion(tabindex="-1")
-    .modal-dialog
-      .modal-content
-        .modal-header.bg-primary.text-white
-          h5.modal-title Crear Nueva Habitación
-          button.btn-close.btn-close-white(type="button", data-bs-dismiss="modal")
-        form(action="/camas/habitacion", method="POST")
-          .modal-body
-            .mb-3
-              label.form-label Ala
-              select.form-select(name="id_ala", required)
-                option(value="", disabled, selected) Seleccione el Ala...
-                if alasDisponibles
-                  each a in alasDisponibles
-                    option(value=a.id_ala) #{a.nombre}
-            .mb-3
-              label.form-label Número de Habitación
-              input.form-control(type="text", name="numero", required, placeholder="Ej: 101, 204B")
-            .mb-3
-              label.form-label Tipo
-              select.form-select(name="tipo", required)
-                option(value="Individual") Individual
-                option(value="Compartida") Compartida
-                option(value="Suite") Suite
-            .mb-3
-              label.form-label Asignación por Sexo
-              select.form-select(name="sexo_asignado", required)
-                option(value="Mixto") Mixto (Por defecto)
-                option(value="Masculino") Solo Hombres
-                option(value="Femenino") Solo Mujeres
-          .modal-footer
-            button.btn.btn-secondary(type="button", data-bs-dismiss="modal") Cancelar
-            button.btn.btn-primary(type="submit") Guardar Habitación
-
-  .modal.fade#modalNuevaAla(tabindex="-1")
-    .modal-dialog
-      .modal-content
-        .modal-header.bg-dark.text-white
-          h5.modal-title Registrar Nueva Ala
-          button.btn-close.btn-close-white(type="button", data-bs-dismiss="modal")
-        form(action="/camas/ala", method="POST")
-          .modal-body
-            .mb-3
-              label.form-label Nombre del Ala
-              input.form-control(type="text", name="nombre", required, placeholder="Ej: Ala E - Pediatría Avanzada")
-          .modal-footer
-            button.btn.btn-secondary(type="button", data-bs-dismiss="modal") Cancelar
-            button.btn.btn-dark(type="submit") Crear Ala
-
-  .modal.fade#modalEditarAla(tabindex="-1")
-    .modal-dialog
-      .modal-content
-        .modal-header.bg-secondary.text-white
-          h5.modal-title Editar Nombre del Ala
-          button.btn-close.btn-close-white(type="button", data-bs-dismiss="modal")
-        form#formEditarAla(method="POST")
-          .modal-body
-            .mb-3
-              label.form-label Nuevo Nombre
-              input.form-control#inputNombreAla(type="text", name="nombre", required)
-          .modal-footer
-            button.btn.btn-secondary(type="button", data-bs-dismiss="modal") Cancelar
-            button.btn.btn-success(type="submit") Guardar Cambios
-
-  script.
-    function abrirModalEditarAla(id_ala, nombre_actual) {
-      document.getElementById('formEditarAla').action = '/camas/ala/actualizar/' + id_ala;
-      document.getElementById('inputNombreAla').value = nombre_actual;
-      var modal = new bootstrap.Modal(document.getElementById('modalEditarAla'));
-      modal.show();
-    }
-
-    function abrirModalEditarCama(id_cama, numero_cama, estado_actual) {
-      document.getElementById('formEditarCama').action = '/camas/actualizar-estado/' + id_cama;
-      document.getElementById('spanNumeroCama').textContent = numero_cama;
-      document.getElementById('selectEstadoCama').value = estado_actual;
-      var modal = new bootstrap.Modal(document.getElementById('modalEditarCama'));
-      modal.show();
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      const filterBtnsDisp = document.querySelectorAll('.filter-btn-disp');
-      const filterBtnsSex = document.querySelectorAll('.filter-btn-sex');
-      const habitacionItems = document.querySelectorAll('.habitacion-item');
-
-      let currentDisp = 'todos';
-      let currentSex = 'todos';
-
-      const applyFilters = () => {
-        habitacionItems.forEach(hab => {
-          const habSex = hab.getAttribute('data-sexo') || 'Mixto';
-          const matchSex = currentSex === 'todos' || habSex === currentSex;
-          let hasVisibleBeds = false;
-          
-          const camas = hab.querySelectorAll('.cama-item');
-
-          camas.forEach(cama => {
-            const camaDisp = cama.getAttribute('data-estado');
-            const matchDisp = currentDisp === 'todos' || camaDisp === currentDisp;
-            
-            if (matchDisp && matchSex) {
-              cama.style.display = 'inline-block';
-              hasVisibleBeds = true;
-            } else {
-              cama.style.display = 'none';
-            }
-          });
-
-          if (matchSex && (hasVisibleBeds || (camas.length === 0 && currentDisp === 'todos'))) {
-            hab.style.display = '';
-          } else {
-            hab.style.display = 'none';
-          }
-        });
-      };
-
-      filterBtnsDisp.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          filterBtnsDisp.forEach(b => b.classList.remove('active', 'text-white'));
-          e.target.classList.add('active');
-          currentDisp = e.target.getAttribute('data-filter');
-          applyFilters();
-        });
-      });
-
-      filterBtnsSex.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          filterBtnsSex.forEach(b => b.classList.remove('active', 'text-white'));
-          e.target.classList.add('active');
-          currentSex = e.target.getAttribute('data-sexo');
-          applyFilters();
-        });
-      });
-    });
+    if alas && alas.length > 0
+      #bedInventory.bed-inventory
+        each ala in alas
+          section.bed-ward-section(data-ward-section)
+            header.bed-ward-header
+              .bed-ward-heading
+                span.bed-ward-icon
+                  i.fas.fa-hospital(aria-hidden="true")
+                div
+                  span.bed-ward-overline Sector hospitalario
+                  h3= ala.nombre
+              if puedeAdministrarInfraestructura
+                a.btn.btn-sm.btn-ward-edit(href="/alas/editar/" + ala.id_ala + "?return_to=" + encodeURIComponent(currentUrl))
+                  i.fas.fa-pen-to-square.me-1(aria-hidden="true")
+                  | Editar ala
+            if ala.habitaciones && ala.habitaciones.length > 0
+              .bed-rooms-grid
+                each hab in ala.habitaciones
+                  - const sexoHabitacion = hab.sexo_asignado || 'Mixto'
+                  - const sexoLabel = sexoHabitacion === 'Masculino' ? 'Masculina' : sexoHabitacion === 'Femenino' ? 'Femenina' : 'Mixta'
+                  - const limiteCamas = hab.capacidadMaxima || (hab.tipo === 'Compartida' ? 2 : 1)
+                  section.bed-room-card(data-room-card, data-room-sex=sexoHabitacion)
+                    header.bed-room-header
+                      .bed-room-title
+                        span.bed-room-icon
+                          i.fas.fa-door-open(aria-hidden="true")
+                        div
+                          h4 Habitación #{hab.numero}
+                          small #{hab.tipo} · Asignación #{sexoLabel.toLowerCase()}
+                      .d-flex.flex-wrap.align-items-center.gap-2
+                        span.bed-room-count #{hab.pacientesInternados}/#{hab.capacidadMaxima} pacientes internados · #{hab.plazasDisponibles} plazas utilizables · #{hab.totalCamasRegistradas} camas registradas
+                        if hab.estadoOcupacion === 'Completa'
+                          span.badge.text-bg-warning Habitación completa
+                        else if hab.estadoOcupacion === 'Sobre capacidad'
+                          span.badge.text-bg-danger Sobre capacidad: revisar internaciones
+                        else if hab.estadoOcupacion === 'Parcial'
+                          span.badge.text-bg-success Ocupación parcial
+                        else if hab.estadoOcupacion === 'Sin camas listas'
+                          span.badge.text-bg-warning Sin camas listas
+                        else
+                          span.badge.text-bg-light.text-dark Disponible
+                        if hab.camasExcedentes > 0
+                          span.badge.text-bg-secondary #{hab.camasExcedentes} registro(s) excedente(s), no asignables
+                        if hab.plazasDisponibles > 0
+                          span.badge.text-bg-success #{hab.plazasDisponibles} plaza(s) realmente disponible(s)
+                        if hab.conflictoAsignacionesDuplicadas
+                          span.badge.text-bg-warning Una persona figura en más de una cama activa; revisar asignaciones
+                        if hab.camasPendientesLimpieza > 0
+                          span.badge.text-bg-warning #{hab.camasPendientesLimpieza} pendiente(s) de limpieza
+                        if puedeAdministrarInfraestructura
+                          a.btn.btn-sm.btn-outline-primary(href='/habitaciones/editar/' + hab.id_habitacion + '?return_to=' + encodeURIComponent(currentUrl), title='Editar habitación')
+                            i.fas.fa-pen(aria-hidden='true')
+                          if hab.totalCamasRegistradas < hab.capacidadMaxima
+                            a.btn.btn-sm.btn-outline-secondary(href='/camas/nueva?id_habitacion=' + hab.id_habitacion, title='Agregar cama')
+                              i.fas.fa-plus.me-1(aria-hidden='true')
+                              | Cama
+                    .bed-room-body
+                      if hab.camas && hab.camas.length > 0
+                        .bed-grid
+                          each cama in hab.camas
+                            - const generoCama = cama.genero_asignado || 'none'
+                            - const generoLabel = cama.genero_asignado === 'M' ? 'Reserva masculina' : cama.genero_asignado === 'F' ? 'Reserva femenina' : 'Sin reserva por sexo'
+                            - const tieneAdmisionActiva = Number(cama.cantidad_internaciones_activas || 0) > 0
+                            - const ocupacionHuerfana = Boolean(cama.tiene_ocupacion_huerfana)
+                            - const esExcedente = Boolean(cama.excede_capacidad)
+                            - const isOccupied = tieneAdmisionActiva
+                            - const stateClass = isOccupied ? 'is-occupied' : ocupacionHuerfana ? 'is-stale' : cama.estado_operativo === 'Libre' ? 'is-free' : cama.estado_operativo === 'En Limpieza' ? 'is-cleaning' : 'is-out'
+                            - const stateIcon = isOccupied ? 'fa-user' : ocupacionHuerfana ? 'fa-triangle-exclamation' : cama.estado_operativo === 'Libre' ? 'fa-check' : cama.estado_operativo === 'En Limpieza' ? 'fa-soap' : 'fa-ban'
+                            - const ocupanteLabel = cama.sexo_paciente_actual === 'Masculino' ? 'Paciente masculino internado' : cama.sexo_paciente_actual === 'Femenino' ? 'Paciente femenino internado' : cama.sexo_paciente_actual === 'Conflicto' ? 'Conflicto de internaciones activas' : cama.sexo_paciente_actual ? 'Paciente con sexo no especificado' : (ocupacionHuerfana ? 'Sin admisión activa: requiere revisión y limpieza' : 'Sin paciente internado')
+                            .bed-item(data-bed-item, data-status=cama.estado_operativo, data-gender=generoCama, data-occupant-sex=(cama.sexo_paciente_actual || 'none'))
+                              if isOccupied
+                                .bed-tile.is-occupied(class=(esExcedente ? 'is-excess' : ''), aria-label=`${cama.numero}, ocupada por ${cama.cantidad_internaciones_activas} internación(es)`)
+                                  span.bed-tile-icon
+                                    i.fas.fa-bed(aria-hidden="true")
+                                  span.bed-tile-number= cama.numero
+                                  span.bed-tile-state
+                                    i.fas.fa-user(aria-hidden="true")
+                                    | Ocupada · #{cama.cantidad_internaciones_activas} paciente(s)
+                                  span.bed-tile-gender= generoLabel
+                                  span.bed-tile-gender= ocupanteLabel
+                                  if cama.pacientes_actuales && cama.pacientes_actuales.length > 0
+                                    each pacienteActual in cama.pacientes_actuales
+                                      span.bed-tile-gender
+                                        if pacienteActual.identidad_provisoria
+                                          | Identificador: #{pacienteActual.dni}
+                                        else
+                                          | Paciente: #{pacienteActual.nombre} #{pacienteActual.apellido}
+                                  if esExcedente
+                                    span.bed-tile-action Registro histórico fuera de capacidad · no reasignable
+                                  if cama.pacientes_actuales && cama.pacientes_actuales.length > 0
+                                    each pacienteActual in cama.pacientes_actuales
+                                      a.bed-tile-action(href='/admisiones/detalles/' + pacienteActual.id_admision + '?return_to=' + encodeURIComponent(currentUrl)) Ver admisión / gestionar traslado
+                                  else
+                                    span.bed-tile-action La ocupación se modifica desde Admisiones
+                              else if esExcedente
+                                .bed-tile.is-excess(aria-label=`${cama.numero}, registro fuera de la capacidad permitida`)
+                                  span.bed-tile-icon
+                                    i.fas.fa-triangle-exclamation(aria-hidden="true")
+                                  span.bed-tile-number= cama.numero
+                                  span.bed-tile-state= ocupacionHuerfana ? 'Pendiente de limpieza · excedente' : 'Excedente · no asignable'
+                                  span.bed-tile-gender= generoLabel
+                                  span.bed-tile-gender= ocupanteLabel
+                                  if puedeGestionarEstadoCama
+                                    a.bed-tile-action(href='/camas/estado/' + cama.id_cama + '?return_to=' + encodeURIComponent(currentUrl)) Cambiar estado de higiene
+                                  if puedeAdministrarInfraestructura
+                                    a.bed-tile-action(href='/camas/editar/' + cama.id_cama + '?return_to=' + encodeURIComponent(currentUrl)) Reubicar o revisar inventario
+                                  if !puedeGestionarEstadoCama && !puedeAdministrarInfraestructura
+                                    span.bed-tile-action Fuera de capacidad · solo consulta
+                                  if puedeGestionarEstadoCama
+                                    span.bed-tile-help No asignable a pacientes hasta regularizar inventario; la higiene sí puede gestionarse.
+                              else if puedeGestionarEstadoCama
+                                a.bed-tile(href='/camas/estado/' + cama.id_cama + '?return_to=' + encodeURIComponent(currentUrl), class=stateClass, aria-label=`Actualizar estado de ${cama.numero}, actualmente ${cama.estado}`)
+                                  span.bed-tile-icon
+                                    i.fas(class=stateIcon, aria-hidden="true")
+                                  span.bed-tile-number= cama.numero
+                                  span.bed-tile-state
+                                    i.fas(class=stateIcon, aria-hidden="true")
+                                    = ocupacionHuerfana ? 'Pendiente de limpieza' : cama.estado_operativo
+                                  span.bed-tile-gender= generoLabel
+                                  span.bed-tile-gender= ocupanteLabel
+                                  if esExcedente
+                                    span.bed-tile-action Registro excedente · no asignable a pacientes
+                                  else
+                                    span.bed-tile-action= ocupacionHuerfana ? 'Regularizar y enviar a limpieza' : 'Cambiar estado'
+                              else
+                                .bed-tile(class=(esExcedente ? 'is-excess' : stateClass), aria-label=`${cama.numero}, ${cama.estado_visual || cama.estado}`)
+                                  span.bed-tile-icon
+                                    i.fas(class=stateIcon, aria-hidden="true")
+                                  span.bed-tile-number= cama.numero
+                                  span.bed-tile-state= esExcedente ? 'Excedente · no asignable' : (cama.estado_visual || cama.estado_operativo)
+                                  span.bed-tile-gender= generoLabel
+                                  span.bed-tile-gender= ocupanteLabel
+                                  span.bed-tile-action Solo consulta para este perfil
+                      else
+                        .bed-room-empty
+                          i.fas.fa-bed(aria-hidden="true")
+                          span No hay camas registradas en esta habitación.
+            else
+              .bed-empty-ward Este sector todavía no tiene habitaciones registradas.
+    else
+      .bed-empty-state
+        i.fas.fa-filter-circle-xmark(aria-hidden="true")
+        h3 No hay camas que coincidan
+        p= motivoSinResultados || 'No se encontraron alas, habitaciones o camas con los criterios seleccionados.'
+        a.btn.btn-outline-primary(href=urlLimpiarFiltros) Limpiar filtros
+    include ../partials/pagination.pug

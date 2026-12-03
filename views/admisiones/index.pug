@@ -6,15 +6,16 @@ block content
       .card-header.bg-primary.text-white.py-3
         .d-flex.justify-content-between.align-items-center
           h1.h4.mb-0 Gestión de Admisiones
-          a.btn.btn-info.text-white(href="/admisiones/nueva")
-            i.fas.fa-plus.me-1
-            | Registrar Admisión
+          if isAdmin || isRecepcion
+            a.btn.btn-info.text-white(href="/admisiones/nueva?return_to=" + encodeURIComponent(currentUrl))
+              i.fas.fa-plus.me-1
+              | Registrar admisión
       .card-body
         form.mb-4(action="/admisiones", method="GET")
           .row.g-2
             .col-md-5
               .input-group
-                input.form-control(type="text", name="buscar", placeholder="Buscar por DNI o Número de Cama...", value=buscar)
+                input.form-control(type="search", name="buscar", placeholder="Buscar paciente, DNI, habitación o cama...", value=buscar, data-live-search="admisiones", autocomplete="off")
                 button.btn.btn-outline-primary(type="submit") Buscar
             .col-md-4
               select.form-select(name="filtro", onchange="this.form.submit()")
@@ -45,7 +46,11 @@ block content
                   tr
                     td #{admision.id_admision}
                     td #{admision.paciente ? admision.paciente.nombre + ' ' + admision.paciente.apellido : 'Paciente Desconocido'}
-                    td #{admision.paciente ? admision.paciente.dni : 'N/A'}
+                    td
+                      if admision.paciente && admision.paciente.identidadProvisoria
+                        span.badge.text-bg-warning(title="Identidad pendiente de confirmar")= admision.paciente.dni
+                      else
+                        | #{admision.paciente ? admision.paciente.dni : 'N/A'}
                     td #{admision.fecha_ingreso ? new Date(admision.fecha_ingreso).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'N/A'}
                     td #{admision.fecha_alta ? new Date(admision.fecha_alta).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'Pendiente'}
                     td
@@ -58,18 +63,20 @@ block content
                       span(class=`badge ${estadoClass}`) #{admision.estado_admision}
                     td.text-center
                       .btn-group
-                        a.btn.btn-sm.btn-outline-secondary(href="/admisiones/detalles/" + admision.id_admision, title="Ver Detalles")
+                        a.btn.btn-sm.btn-outline-secondary(href="/admisiones/detalles/" + admision.id_admision + "?return_to=" + encodeURIComponent(currentUrl), title="Ver Detalles")
                           i.fas.fa-eye
-                        button.btn.btn-sm.btn-outline-secondary.dropdown-toggle.dropdown-toggle-split(type="button", data-bs-toggle="dropdown", aria-expanded="false")
-                          span.visually-hidden Toggle Dropdown
-                        ul.dropdown-menu
-                          if admision.estado_admision === 'Activo' || admision.estado_admision === 'En Proceso'
-                            li: a.dropdown-item(href="/admisiones/editar/" + admision.id_admision) Editar
-                            li: a.dropdown-item(href="/evaluaciones/nueva/" + admision.id_admision) Evaluar
-                            li: a.dropdown-item(href="/altas/nueva/" + admision.id_admision) Dar Alta
-                            li: hr.dropdown-divider
-                            li
-                              form(action=`/admisiones/cancelar/${admision.id_admision}`, method="POST", style="display:inline;", onsubmit="return confirm('¿Está seguro de cancelar esta admisión?');")
-                                button.dropdown-item.text-danger(type="submit", style="width: 100%; text-align: left; background: none; border: none;") Cancelar
-                          else
-                            li: span.dropdown-item.disabled.text-muted Sin acciones
+                        if (isAdmin || isRecepcion || isMedico || isEnfermero) && (admision.estado_admision === 'Activo' || admision.estado_admision === 'En Proceso')
+                          button.btn.btn-sm.btn-outline-secondary.dropdown-toggle.dropdown-toggle-split(type="button", data-bs-toggle="dropdown", aria-expanded="false")
+                            span.visually-hidden Abrir acciones
+                          ul.dropdown-menu
+                            if (isAdmin || isRecepcion)
+                              li: a.dropdown-item(href="/admisiones/editar/" + admision.id_admision + "?return_to=" + encodeURIComponent(currentUrl)) Editar
+                              li
+                                form(action=`/admisiones/cancelar/${admision.id_admision}`, method="POST", style="display:inline;", onsubmit="return confirm('¿Está seguro de cancelar esta admisión?');")
+                                  input(type="hidden", name="return_to", value=currentUrl)
+                                  button.dropdown-item.text-danger(type="submit", style="width: 100%; text-align: left; background: none; border: none;") Cancelar
+                            if isMedico || isEnfermero
+                              li: a.dropdown-item(href="/evaluaciones/nueva/" + admision.id_admision + "?return_to=" + encodeURIComponent(currentUrl)) Registrar evaluación
+                            if isMedico
+                              li: a.dropdown-item(href="/altas/nueva/" + admision.id_admision + "?return_to=" + encodeURIComponent(currentUrl)) Dar alta
+      include ../partials/pagination.pug

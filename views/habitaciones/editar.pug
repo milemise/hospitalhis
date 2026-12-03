@@ -5,30 +5,30 @@ block content
     .col-md-7.col-lg-6
       .card.shadow-sm.my-5
         .card-header.bg-primary.text-white.py-3
-          h1.h4.mb-0 Editar Habitación: #{habitacion.numero}
+          h1.h4.mb-0 Editar habitación: #{habitacion.numero}
         form(action="/habitaciones/actualizar/" + habitacion.id_habitacion, method="POST")
+          input(type="hidden", name="return_to", value=returnTo)
           .card-body.p-4
             .mb-3
-              label.form-label(for="numero") Número de Habitación
-              input.form-control#numero(type="text", name="numero", value=habitacion.numero, required)
+              label.form-label(for="numero") Número de habitación
+              input.form-control#numero(type="text", name="numero", maxlength="50", value=habitacion.numero, required)
             .mb-3
-              label.form-label(for="tipo") Tipo de Habitación
+              label.form-label(for="tipo") Tipo de habitación
               select.form-select#tipo(name="tipo", required)
-                option(value="Individual", selected=(habitacion.tipo === 'Individual')) Individual
-                option(value="Compartida", selected=(habitacion.tipo === 'Compartida')) Compartida
-                option(value="Suite", selected=(habitacion.tipo === 'Suite')) Suite
+                option(value="Individual", selected=(habitacion.tipo === 'Individual')) Individual (1 cama)
+                option(value="Compartida", selected=(habitacion.tipo === 'Compartida')) Compartida (hasta 2 camas)
+                option(value="Suite", selected=(habitacion.tipo === 'Suite')) Suite (1 cama)
             .mb-3
-              label.form-label(for="estado") Estado
-              select.form-select#estado(name="estado", required)
-                option(value="Disponible", selected=(habitacion.estado === 'Disponible')) Disponible
-                option(value="Ocupada", selected=(habitacion.estado === 'Ocupada')) Ocupada
-                option(value="Mantenimiento", selected=(habitacion.estado === 'Mantenimiento')) Mantenimiento
-                option(value="Limpieza", selected=(habitacion.estado === 'Limpieza')) Limpieza
+              label.form-label(for="sexo_asignado") Asignación por sexo
+              select.form-select#sexo_asignado(name="sexo_asignado", required)
+                option(value="Mixto", selected=((habitacion.sexo_asignado || 'Mixto') === 'Mixto')) Mixta
+                option(value="Masculino", selected=(habitacion.sexo_asignado === 'Masculino')) Solo masculino
+                option(value="Femenino", selected=(habitacion.sexo_asignado === 'Femenino')) Solo femenino
             .mb-3
               label.form-label(for="id_ala") Ala
               select.form-select#id_ala(name="id_ala", required)
                 each ala in alas
-                  option(value=ala.id_ala, selected=(ala.id_ala === habitacion.id_ala))= ala.nombre
+                  option(value=ala.id_ala, selected=(Number(ala.id_ala) === Number(habitacion.id_ala)))= ala.nombre
           .card-footer.text-end.bg-light
-            a.btn.btn-secondary(href="/habitaciones") Cancelar
-            button.btn.btn-primary.ms-2(type="submit") Actualizar Habitación
+            a.btn.btn-secondary(href=returnTo) Cancelar
+            button.btn.btn-primary.ms-2(type="submit") Actualizar habitación

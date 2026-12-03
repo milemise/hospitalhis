@@ -1,65 +1,46 @@
 const express = require('express');
-const router = express.Router();
 const passport = require('passport');
-const bcrypt = require('bcryptjs');
-const { Usuario } = require('../models');
+const rateLimit = require('express-rate-limit');
+const router = express.Router();
 
-router.get('/login', (req, res) => {
-  res.render('auth/login');
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: 'Demasiados intentos de inicio de sesión. Intenta nuevamente en 15 minutos.'
 });
 
-router.post('/login', (req, res, next) => {
-  passport.authenticate('local', {
-    successRedirect: '/',
-    failureRedirect: '/auth/login',
-    failureFlash: true
-  })(req, res, next);
+router.get('/login', (req, res) => res.render('auth/login', { title: 'Iniciar sesión', success: req.flash('success'), error: req.flash('error') }));
+
+router.post('/login', loginLimiter, (req, res, next) => {
+    passport.authenticate('local', {
+        successRedirect: '/',
+        failureRedirect: '/auth/login',
+        failureFlash: true
+    })(req, res, next);
 });
 
-router.get('/logout', (req, res, next) => {
-  req.logout((err) => {
-    if (err) return next(err);
-    req.flash('success', 'Has cerrado sesión correctamente.');
-    res.redirect('/auth/login');
-  });
-});
-
-router.get('/register', (req, res) => {
-  res.render('auth/register');
-});
-
-router.post('/register', async (req, res) => {
-  try {
-    // Vemos en consola qué está llegando realmente del formulario
-    console.log("📨 Datos intentando guardar:", req.body);
-    
-    const { nombre_usuario, email, password, rol } = req.body;
-    
-    const existingUser = await Usuario.findOne({ where: { email: email } });
-    if (existingUser) {
-      req.flash('error', 'El email ya está registrado.');
-      return res.redirect('/auth/register');
-    }
-    
-    const hashedPassword = await bcrypt.hash(password, 10);
-    
-    // Intento de creación
-    await Usuario.create({
-      nombre_usuario: nombre_usuario,
-      email: email,
-      password_hash: hashedPassword,
-      rol: rol
+router.post('/logout', (req, res, next) => {
+    if (!req.isAuthenticated || !req.isAuthenticated()) return res.redirect('/auth/login');
+    req.logout((err) => {
+        if (err) return next(err);
+        req.session.destroy((sessionError) => {
+            if (sessionError) return next(sessionError);
+            res.clearCookie('his.sid');
+            res.redirect('/auth/login');
+        });
     });
-    
-    req.flash('success', 'Usuario registrado exitosamente. Por favor, inicia sesión.');
+});
+
+// No se permite el autorregistro: los usuarios y sus roles se administran desde el panel.
+router.get('/register', (req, res) => {
+    req.flash('error', 'Las cuentas son creadas por el administrador del hospital.');
     res.redirect('/auth/login');
-    
-  } catch (error) {
-    console.error('🔴 ERROR CRÍTICO AL GUARDAR EN BD:', error);
-    // Le mostramos a la vista el error exacto de la base de datos
-    req.flash('error', 'Fallo en la BD: ' + error.message);
-    res.redirect('/auth/register');
-  }
+});
+router.post('/register', (req, res) => {
+    req.flash('error', 'Las cuentas son creadas por el administrador del hospital.');
+    res.redirect('/auth/login');
 });
 
 module.exports = router;

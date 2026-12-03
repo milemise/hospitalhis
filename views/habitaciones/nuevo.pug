@@ -5,32 +5,42 @@ block content
     .col-md-7.col-lg-6
       .card.shadow-sm.my-5
         .card-header.bg-primary.text-white.py-3
-          h1.h4.mb-0 Crear Nueva Habitación
+          h1.h4.mb-0 Crear nueva habitación
         form(action="/habitaciones", method="POST")
+          input(type="hidden", name="return_to", value=returnTo)
           .card-body.p-4
             .mb-3
-              label.form-label(for="numero") Número de Habitación
-              input.form-control#numero(type="text", name="numero", placeholder="Ej: 101, 202", required)
+              label.form-label(for="numero") Número de habitación
+              input.form-control#numero(type="text", name="numero", maxlength="50", placeholder="Ej.: 101, 202", required)
             .mb-3
-              label.form-label(for="tipo") Tipo de Habitación
+              label.form-label(for="tipo") Tipo de habitación
               select.form-select#tipo(name="tipo", required)
-                option(value="") Seleccionar Tipo
-                option(value="Individual") Individual
-                option(value="Compartida") Compartida
-                option(value="Suite") Suite
+                option(value="") Seleccionar tipo
+                option(value="Individual") Individual (1 cama)
+                option(value="Compartida") Compartida (hasta 2 camas)
+                option(value="Suite") Suite (1 cama)
             .mb-3
-              label.form-label(for="estado") Estado Inicial
-              select.form-select#estado(name="estado", required)
-                option(value="Disponible") Disponible
-                option(value="Ocupada") Ocupada
-                option(value="Mantenimiento") Mantenimiento
-                option(value="Limpieza") Limpieza
+              label.form-label(for="sexo_asignado") Asignación por sexo
+              select.form-select#sexo_asignado(name="sexo_asignado", required)
+                option(value="Mixto") Mixta
+                option(value="Masculino") Solo masculino
+                option(value="Femenino") Solo femenino
+              .form-text La regla también se verifica al asignar una internación.
             .mb-3
-              label.form-label(for="id_ala") Ala
-              select.form-select#id_ala(name="id_ala", required)
-                option(value="") Seleccionar Ala
-                each ala in alas
-                  option(value=ala.id_ala)= ala.nombre
+              .d-flex.justify-content-between.align-items-center.gap-2
+                label.form-label(for="id_ala") Ala o sector
+                a.small(href="/alas/nuevo")
+                  i.fas.fa-plus.me-1(aria-hidden="true")
+                  | Crear ala
+              if alas && alas.length
+                select.form-select#id_ala(name="id_ala", required)
+                  option(value="") Seleccionar ala
+                  each ala in alas
+                    option(value=ala.id_ala)= ala.nombre
+              else
+                .alert.alert-warning.mb-0
+                  | Primero necesitás crear un ala para poder registrar la habitación.
+                  a.alert-link.ms-1(href="/alas/nuevo") Crear primera ala
           .card-footer.text-end.bg-light
-            a.btn.btn-secondary(href="/habitaciones") Cancelar
-            button.btn.btn-primary.ms-2(type="submit") Guardar Habitación
+            a.btn.btn-secondary(href=returnTo) Cancelar
+            button.btn.btn-primary.ms-2(type="submit") Guardar habitación

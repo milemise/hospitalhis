@@ -28,7 +28,7 @@ block content
           p #{admision.estado_admision}
       .card-footer.bg-light.text-end.py-3
         .d-flex.justify-content-end.gap-2
-          a.btn.btn-secondary(href="/admisiones") Volver
+          a.btn.btn-secondary(href=returnTo || "/admisiones") Volver
           if admision.estado_admision != 'Dada de Alta' && admision.estado_admision != 'Cancelada'
             form(method="POST", action=`/admisiones/${admision.id_admision}/alta`, style="display:inline-block;")
               button.btn.btn-success(type="submit") Dar de Alta al Paciente

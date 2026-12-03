@@ -7,6 +7,7 @@ block content
         .card-header.bg-primary.text-white.py-3
           h1.h4.mb-0 Editar Turno ##{turno.id_turno}
         form(action="/turnos/actualizar/" + turno.id_turno, method="POST")
+          input(type="hidden", name="return_to", value=returnTo)
           .card-body.p-4
             .mb-3
               label.form-label(for="id_paciente") Paciente
@@ -20,7 +21,7 @@ block content
                   option(value=m.id_medico, selected=(m.id_medico === turno.id_medico))= m.nombre + ' ' + m.apellido
             .mb-3
               label.form-label(for="fecha_hora") Fecha y Hora
-              input.form-control#fecha_hora(type="datetime-local", name="fecha_hora", value=turno.fecha_hora ? new Date(turno.fecha_hora).toISOString().slice(0, 16) : '', required)
+              input.form-control#fecha_hora(type="datetime-local", name="fecha_hora", min=(new Date(Date.now() - new Date().getTimezoneOffset() * 60000)).toISOString().slice(0, 16), value=turno.fecha_hora ? new Date(new Date(turno.fecha_hora).getTime() - new Date(turno.fecha_hora).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '', required)
             .mb-3
               label.form-label(for="estado") Estado
               select.form-select#estado(name="estado", required)
@@ -29,5 +30,5 @@ block content
                 option(value="cancelado", selected=(turno.estado === 'cancelado')) Cancelado
                 option(value="finalizado", selected=(turno.estado === 'finalizado')) Finalizado
           .card-footer.text-end.bg-light
-            a.btn.btn-secondary(href="/turnos") Cancelar
+            a.btn.btn-secondary(href=returnTo) Cancelar
             button.btn.btn-primary.ms-2(type="submit") Actualizar Turno

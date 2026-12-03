@@ -8,6 +8,7 @@ block content
           h1.card-title.h3.text-primary.fw-bold.mb-4 Crear Nuevo Usuario
 
           form(action="/usuarios", method="POST")
+            input(type="hidden", name="return_to", value=returnTo)
             .mb-3
               label.form-label.fw-medium(for='nombre_usuario') Nombre de Usuario
               input.form-control(type="text", id="nombre_usuario", name="nombre_usuario", placeholder="Nombre completo o nombre de usuario", required)
@@ -16,7 +17,7 @@ block content
               input.form-control(type="email", id="email", name="email", placeholder="Correo electrónico del usuario", required)
             .mb-3
               label.form-label.fw-medium(for='password') Contraseña
-              input.form-control(type="password", id="password", name="password", placeholder="Contraseña segura", required)
+              input.form-control(type="password", id="password", name="password", placeholder="Mínimo 8 caracteres", minlength="8", autocomplete="new-password", required)
             .mb-4
               label.form-label.fw-medium(for='rol') Rol
               select.form-select(id="rol", name="rol", required)
@@ -27,5 +28,5 @@ block content
                 option(value="recepcion") Recepción
 
             .d-flex.justify-content-end.mt-4
-              a(href="/usuarios").btn.btn-secondary.me-2 Cancelar
+              a(href=returnTo).btn.btn-secondary.me-2 Cancelar
               button.btn.btn-primary(type="submit") Guardar Usuario

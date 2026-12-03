@@ -1,51 +1,146 @@
 extends ../layout
 
 block content
-  .container.mt-4
-    .card.shadow-lg.p-4
-      .card-header.bg-primary.text-white.py-3
-        h1.h4.mb-0 Historial de Evaluaciones Médicas
-      .card-body
-        if evaluaciones.length === 0
-          .alert.alert-info.mb-0 No hay evaluaciones registradas en el sistema.
-        else
+  .container-fluid.py-4
+    .d-flex.justify-content-between.align-items-start.flex-wrap.gap-3.mb-4
+      div
+        span.text-uppercase.fw-bold.small.text-info Seguimiento asistencial
+        h2.fw-bold.mb-1 Registro de evaluaciones
+        p.text-muted.mb-0 Buscá evoluciones médicas y controles de enfermería por paciente, profesional, diagnóstico o fecha.
+      .d-flex.align-items-center.gap-2
+        span.badge.rounded-pill.text-bg-primary #{evaluaciones.length} registros
+
+    if success && success.length
+      each message in success
+        .alert.alert-success.alert-dismissible.fade.show(role="status")
+          = message
+          button.btn-close(type="button", data-bs-dismiss="alert", aria-label="Cerrar")
+    if error && error.length
+      each message in error
+        .alert.alert-danger.alert-dismissible.fade.show(role="alert")
+          = message
+          button.btn-close(type="button", data-bs-dismiss="alert", aria-label="Cerrar")
+
+    .card.border-0.shadow-sm.rounded-4.mb-4
+      .card-body.p-4
+        form(action="/evaluaciones", method="GET", role="search")
+          .row.g-3.align-items-end
+            .col-xl-5.col-lg-4
+              label.form-label.fw-semibold(for="buscarEvaluacion") Buscar registro
+              .input-group
+                span.input-group-text
+                  i.fas.fa-search(aria-hidden="true")
+                input.form-control#buscarEvaluacion(type="search", name="buscar", value=buscar, placeholder="Paciente, DNI, médico, diagnóstico o ID...", data-live-search="evaluaciones", autocomplete="off")
+            .col-xl-2.col-md-4
+              label.form-label.fw-semibold(for="tipoEvaluacion") Tipo de registro
+              select.form-select#tipoEvaluacion(name="tipo")
+                option(value="all", selected=tipo==='all') Todos
+                option(value="Médica", selected=tipo==='Médica') Evolución médica
+                option(value="Enfermería", selected=tipo==='Enfermería') Control de enfermería
+            .col-xl-2.col-md-4
+              label.form-label.fw-semibold(for="fechaDesde") Desde
+              input.form-control#fechaDesde(type="date", name="desde", value=desde)
+            .col-xl-2.col-md-4
+              label.form-label.fw-semibold(for="fechaHasta") Hasta
+              input.form-control#fechaHasta(type="date", name="hasta", value=hasta)
+            .col-xl-1.col-md-12.d-grid
+              button.btn.btn-primary(type="submit", aria-label="Buscar")
+                i.fas.fa-filter.me-1(aria-hidden="true")
+                | Filtrar
+          if buscar || tipo !== 'all' || desde || hasta
+            .d-flex.justify-content-between.align-items-center.flex-wrap.gap-2.mt-3
+              small.text-muted Los filtros se pueden combinar.
+              a.btn.btn-sm.btn-outline-secondary(href="/evaluaciones")
+                i.fas.fa-rotate-left.me-1(aria-hidden="true")
+                | Limpiar filtros
+
+    .card.border-0.shadow-sm.rounded-4
+      .card-header.bg-white.border-0.p-4.pb-0
+        .d-flex.justify-content-between.align-items-center.flex-wrap.gap-2
+          h5.fw-bold.mb-0 Registros clínicos y controles de enfermería
+          span.small.text-muted Ordenados del más reciente al más antiguo
+      .card-body.p-4
+        if evaluaciones.length
           .table-responsive
-            table.table.table-striped.table-hover.align-middle.table-bordered
+            table.table.table-hover.align-middle
               thead.table-light
                 tr
-                  th ID Eval
-                  th Paciente
-                  th Admisión
                   th Fecha
-                  th Médico
-                  th Diagnóstico
-                  th Signos Vitales
-                  th.text-center Acciones
+                  th Paciente
+                  th Internación
+                  th Tipo
+                  th Profesional asociado
+                  th Diagnóstico / evolución
+                  th Signos vitales
+                  th.text-end Acciones
               tbody
-                each eval in evaluaciones
+                each ev in evaluaciones
+                  - const textoRegistro = String(ev.observaciones_medicas || '')
+                  - const esControlEnfermeria = textoRegistro.includes('[Enfermería]')
+                  - const coincidenciaAutor = textoRegistro.match(/\[Registrado por: ([^\]]+)\]/)
                   tr
-                    td #{eval.id_evaluacion}
-                    td #{eval.admision && eval.admision.paciente ? eval.admision.paciente.nombre + ' ' + eval.admision.paciente.apellido : 'N/A'}
                     td
-                      a(href="/admisiones/detalles/" + eval.id_admision) Admisión ##{eval.id_admision}
-                    td #{eval.fecha_evaluacion ? new Date(eval.fecha_evaluacion).toLocaleDateString('es-ES') : 'N/A'}
-                    td #{eval.medico ? eval.medico.nombre + ' ' + eval.medico.apellido : 'N/A'}
-                    td #{eval.diagnostico || 'N/A'}
+                      strong= ev.fecha_evaluacion ? new Date(ev.fecha_evaluacion).toLocaleDateString('es-AR') : '—'
+                      div.small.text-muted= ev.fecha_evaluacion ? new Date(ev.fecha_evaluacion).toLocaleTimeString('es-AR', {hour: '2-digit', minute: '2-digit'}) : ''
                     td
-                      if eval.signos_vitales
-                        ul.list-unstyled.mb-0.small
-                          if eval.signos_vitales.presion_arterial
-                            li PA: #{eval.signos_vitales.presion_arterial}
-                          if eval.signos_vitales.frecuencia_cardiaca
-                            li FC: #{eval.signos_vitales.frecuencia_cardiaca}
-                          if eval.signos_vitales.frecuencia_respiratoria
-                            li FR: #{eval.signos_vitales.frecuencia_respiratoria}
-                          if eval.signos_vitales.temperatura
-                            li Temp: #{eval.signos_vitales.temperatura}°C
+                      if ev.admision && ev.admision.paciente
+                        strong #{ev.admision.paciente.apellido}, #{ev.admision.paciente.nombre}
+                        div.small.text-muted DNI #{ev.admision.paciente.dni}
                       else
-                        span.text-muted N/A
-                    td.text-center
-                      .d-inline-flex.gap-2
-                        a.btn.btn-sm.btn-outline-primary(href="/evaluaciones/editar/" + eval.id_evaluacion) Editar
-                        form(action="/evaluaciones/eliminar/" + eval.id_evaluacion, method="POST", onsubmit="return confirm('¿Está seguro de eliminar esta evaluación?');")
-                          button.btn.btn-sm.btn-outline-danger(type="submit") Eliminar
+                        span.text-muted Paciente no disponible
+                    td
+                      if ev.admision
+                        a(href="/admisiones/detalles/" + ev.id_admision + "?return_to=" + encodeURIComponent(currentUrl)) ##{ev.id_admision}
+                      else
+                        span.text-muted —
+                    td
+                      if esControlEnfermeria
+                        span.badge.text-bg-info Control de enfermería
+                      else
+                        span.badge.text-bg-primary Evolución médica
+                      if coincidenciaAutor
+                        div.small.text-muted.mt-1 #{coincidenciaAutor[1]}
+                    td
+                      if ev.medico
+                        | #{ev.medico.nombre} #{ev.medico.apellido}
+                        div.small.text-muted Matrícula #{ev.medico.matricula}
+                      else
+                        span.text-muted No asignado
+                    td
+                      if ev.diagnostico
+                        strong= ev.diagnostico
+                        if textoRegistro
+                          details.mt-1
+                            summary.small.text-primary Ver detalle clínico
+                            pre.small.text-wrap.bg-light.rounded.p-2.mt-2= textoRegistro
+                      else if textoRegistro
+                        pre.small.text-wrap.mb-0= textoRegistro
+                      else
+                        span.text-muted Sin observaciones
+                    td
+                      if ev.signos_vitales && Object.keys(ev.signos_vitales).length
+                        .small
+                          if ev.signos_vitales.presion_arterial
+                            div PA: #{ev.signos_vitales.presion_arterial}
+                          if ev.signos_vitales.frecuencia_cardiaca !== undefined
+                            div FC: #{ev.signos_vitales.frecuencia_cardiaca} lpm
+                          if ev.signos_vitales.frecuencia_respiratoria !== undefined
+                            div FR: #{ev.signos_vitales.frecuencia_respiratoria} rpm
+                          if ev.signos_vitales.temperatura !== undefined
+                            div Temp.: #{ev.signos_vitales.temperatura} °C
+                          if ev.signos_vitales.saturacion_oxigeno !== undefined
+                            div SatO₂: #{ev.signos_vitales.saturacion_oxigeno}%
+                      else
+                        span.text-muted —
+                    td.text-end
+                      if ev.admision
+                        a.btn.btn-sm.btn-outline-primary(href="/admisiones/detalles/" + ev.id_admision + "?return_to=" + encodeURIComponent(currentUrl), title="Ver internación")
+                          i.fas.fa-folder-open(aria-hidden="true")
+        else
+          .text-center.py-5
+            span.d-inline-flex.align-items-center.justify-content-center.rounded-circle.bg-light.text-secondary.p-3.mb-3
+              i.fas.fa-file-circle-question.fa-2x(aria-hidden="true")
+            h5.fw-bold No se encontraron registros
+            p.text-muted.mb-3 Probá con otro paciente, profesional, tipo o período.
+            a.btn.btn-outline-primary(href="/evaluaciones") Limpiar búsqueda
+        include ../partials/pagination.pug

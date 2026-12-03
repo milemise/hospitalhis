@@ -1,31 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const evaluacionesController = require('../controllers/evaluacionController'); 
-
-const isAuthenticated = (req, res, next) => {
-    if (req.isAuthenticated()) {
-        return next();
-    }
-    req.flash('error', 'Acceso denegado. Por favor, inicia sesión.');
-    res.redirect('/auth/login');
-};
-
-const isAuthorizedForEvaluaciones = (req, res, next) => {
-    if (req.isAuthenticated()) {
-        const rol = (req.user.rol || '').toLowerCase().trim();
-        if (rol === 'admin' || rol === 'administrador' || rol === 'medico' || rol === 'médico' || rol === 'enfermero' || rol === 'enfermera') {
-            return next();
-        }
-    }
-    req.flash('error', 'Acceso denegado.');
-    res.redirect('/');
-};
+const evaluacionesController = require('../controllers/evaluacionController');
+const { isAuthenticated, allowRoles } = require('../middlewares/authMiddleware');
 
 router.use(isAuthenticated);
-router.use(isAuthorizedForEvaluaciones);
-
-router.get('/', evaluacionesController.listarEvaluaciones);
-router.get('/nueva/:id_admision', evaluacionesController.formularioNueva);
-router.post('/nueva/:id_admision', evaluacionesController.guardarEvaluacion);
+// Admin puede consultar el registro, pero solo los profesionales agregan nuevos eventos clínicos.
+router.get('/', allowRoles('admin', 'medico', 'enfermero'), evaluacionesController.listarEvaluaciones);
+router.get('/nueva/:id_admision', allowRoles('medico', 'enfermero'), evaluacionesController.formularioNueva);
+router.post('/nueva/:id_admision', allowRoles('medico', 'enfermero'), evaluacionesController.guardarEvaluacion);
 
 module.exports = router;

@@ -16,16 +16,24 @@ block content
         .card.shadow-sm.border-0.rounded-3.h-100
           .card-header.bg-primary.text-white.py-3.d-flex.justify-content-between.align-items-center
             h2.h5.mb-0.fw-bold Gestión de Turnos
-            a.btn.btn-info.text-white.rounded-pill.px-3(href="/turnos/nuevo") 
+            a.btn.btn-info.text-white.rounded-pill.px-3(href="/turnos/nuevo?return_to=" + encodeURIComponent(currentUrl)) 
               i.fas.fa-plus.me-1
               | Nuevo Turno
           
           .card-body.p-4
+            if error && error.length
+              .alert.alert-danger.alert-dismissible.fade.show(role="alert")
+                | #{error}
+                button.btn-close(type="button", data-bs-dismiss="alert", aria-label="Cerrar")
+            if success && success.length
+              .alert.alert-success.alert-dismissible.fade.show(role="alert")
+                | #{success}
+                button.btn-close(type="button", data-bs-dismiss="alert", aria-label="Cerrar")
             form.mb-4(action="/turnos", method="GET")
               .row
                 .col-md-8.col-lg-7
                   .input-group
-                    input.form-control(type="text", name="buscar", placeholder="Buscar por paciente o médico...", value=buscar)
+                    input.form-control(type="search", name="buscar", placeholder="Buscar por paciente o médico...", value=buscar, data-live-search="turnos", autocomplete="off")
                     button.btn.btn-primary(type="submit")
                       i.fas.fa-search
                     if buscar
@@ -50,16 +58,22 @@ block content
                         td #{turno.medico ? turno.medico.nombre + ' ' + turno.medico.apellido : 'N/A'}
                         td #{new Date(turno.fecha_hora).toLocaleString('es-ES')}
                         td
-                          - const badgeColor = turno.estado === 'confirmado' ? 'bg-success' : turno.estado === 'cancelado' ? 'bg-danger' : 'bg-warning'
+                          - const badgeColor = turno.estado === 'confirmado' ? 'bg-success' : turno.estado === 'cancelado' ? 'bg-danger' : turno.estado === 'finalizado' ? 'bg-secondary' : 'bg-warning text-dark'
                           span.badge.rounded-pill(class=badgeColor) #{turno.estado}
                         td
                           .btn-group.btn-group-sm
-                            a.btn.btn-outline-primary(href="/turnos/editar/" + turno.id_turno) Editar
-                            form(action="/turnos/eliminar/" + turno.id_turno, method="POST", onsubmit="return confirm('¿Seguro que desea eliminar?');", style="display:inline;")
-                              button.btn.btn-outline-danger(type="submit") Eliminar
+                            if !['cancelado', 'finalizado'].includes(turno.estado)
+                              a.btn.btn-outline-primary(href="/turnos/editar/" + turno.id_turno + "?return_to=" + encodeURIComponent(currentUrl)) Editar
+                              form(action="/turnos/eliminar/" + turno.id_turno, method="POST", onsubmit="return confirm('¿Desea cancelar este turno? El registro se conservará en el historial.');", style="display:inline;")
+                                input(type="hidden", name="return_to", value=currentUrl)
+                                button.btn.btn-outline-danger(type="submit") Cancelar
+                            else
+                              span.text-muted —
                   else
                     tr
                       td.text-center.text-muted(colspan="6") No hay turnos registrados.
+
+            include ../partials/pagination.pug
 
   .modal.fade#modalTurno(tabindex="-1")
     .modal-dialog.modal-dialog-centered
@@ -80,13 +94,13 @@ block content
     document.addEventListener('DOMContentLoaded', function() {
       try {
         var calendarEl = document.getElementById('calendario');
-        var turnosRaw = !{JSON.stringify(turnos ? turnos : [])};
+        var turnosRaw = !{turnosCalendario || '[]'};
         
         var eventosCalendario = turnosRaw.map(function(t) {
           return {
-            title: t.paciente ? (t.paciente.nombre + ' ' + t.paciente.apellido) : 'Paciente Sin Nombre',
+            title: (t.estado === 'cancelado' ? '[Cancelado] ' : '') + (t.paciente ? (t.paciente.nombre + ' ' + t.paciente.apellido) : 'Paciente sin nombre'),
             start: t.fecha_hora,
-            color: t.estado === 'confirmado' ? '#198754' : (t.estado === 'cancelado' ? '#dc3545' : '#ffc107'),
+            color: t.estado === 'confirmado' ? '#198754' : (t.estado === 'cancelado' ? '#dc3545' : (t.estado === 'finalizado' ? '#6c757d' : '#ffc107')),
             extendedProps: {
               medico: t.medico ? (t.medico.nombre + ' ' + t.medico.apellido) : 'No asignado'
             }

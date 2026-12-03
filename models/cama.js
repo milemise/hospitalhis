@@ -21,12 +21,12 @@ const Cama = sequelize.define('Cama', {
     allowNull: false
   },
   estado: {
-    type: DataTypes.STRING(50), // Cambiado a STRING para evitar choques
+    type: DataTypes.ENUM('Libre', 'Ocupada', 'En Limpieza', 'Fuera de Servicio'),
     allowNull: false,
-    defaultValue: 'libre'
+    defaultValue: 'Libre'
   },
   genero_asignado: {
-    type: DataTypes.STRING(2), // Cambiado a STRING
+    type: DataTypes.ENUM('M', 'F'),
     allowNull: true
   }
 }, {

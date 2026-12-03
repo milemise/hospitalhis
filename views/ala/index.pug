@@ -6,7 +6,7 @@ block content
       .card-header.bg-primary.text-white.py-3
         .d-flex.justify-content-between.align-items-center
           h1.h4.mb-0 Gestión de Alas
-          a.btn.btn-info.text-white(href="/alas/nuevo")
+          a.btn.btn-info.text-white(href="/alas/nuevo?return_to=" + encodeURIComponent(currentUrl))
             i.fas.fa-plus-lg.me-1
             | Nueva Ala
       .card-body
@@ -29,6 +29,8 @@ block content
                     td #{ala.habitaciones ? ala.habitaciones.length : 0}
                     td.text-center
                       .d-inline-flex.gap-2
-                        a.btn.btn-sm.btn-outline-primary(href="/alas/editar/" + ala.id_ala) Editar
+                        a.btn.btn-sm.btn-outline-primary(href="/alas/editar/" + ala.id_ala + "?return_to=" + encodeURIComponent(currentUrl)) Editar
                         form(action="/alas/eliminar/" + ala.id_ala, method="POST", onsubmit="return confirm('¿Está seguro de eliminar esta ala? Esto eliminará todas sus habitaciones si no tienen camas o admisiones activas.');")
+                          input(type="hidden", name="return_to", value=currentUrl)
                           button.btn.btn-sm.btn-outline-danger(type="submit") Eliminar
+      include ../partials/pagination.pug

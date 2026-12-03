@@ -1,62 +1,179 @@
 extends ../layout
 
 block content
-  .container.mt-4
+  .container-fluid.clinical-workspace.py-3
     if error && error.length > 0
-      .alert.alert-danger.alert-dismissible.fade.show
-        | #{error}
-        button.btn-close(type="button", data-bs-dismiss="alert")
+      each message in error
+        .alert.alert-danger.alert-dismissible.fade.show(role="alert")
+          i.fas.fa-circle-exclamation.me-2(aria-hidden="true")
+          = message
+          button.btn-close(type="button", data-bs-dismiss="alert", aria-label="Cerrar")
 
-    .card.shadow-sm.border-0.rounded-3
-      .card-header.bg-primary.text-white.py-3
-        h4.mb-0 Registrar Evaluación y Signos Vitales
-      
+    .clinical-page-heading.d-flex.justify-content-between.align-items-start.flex-wrap.gap-3.mb-4
+      div
+        span.text-uppercase.fw-bold.small.text-info Registro asistencial
+        h2.fw-bold.mb-1= esEnfermeria ? 'Control de enfermería' : esMedico ? 'Evolución médica' : 'Nueva evaluación clínica'
+        p.text-muted.mb-0= esEnfermeria ? 'Registrá el estado actual, los controles y las intervenciones de enfermería.' : 'Completá la evaluación clínica y dejá documentado el plan de atención.'
+      a.btn.btn-outline-secondary(href=returnTo)
+        i.fas.fa-arrow-left.me-2(aria-hidden="true")
+        | Volver a la internación
+
+    .card.border-0.shadow-sm.rounded-4.mb-4
       .card-body.p-4
-        .alert.alert-info
-          strong Paciente: 
-          | #{admision.paciente.nombre} #{admision.paciente.apellido} (DNI: #{admision.paciente.dni})
-        
-        form(action="/evaluaciones/nueva/" + admision.id_admision, method="POST")
+        .d-flex.align-items-center.gap-3.flex-wrap
+          span.rounded-3.p-3.bg-primary-subtle.text-primary
+            i.fas.fa-user-injured.fa-xl(aria-hidden="true")
+          div.flex-grow-1
+            span.small.text-muted Paciente internado
+            h4.fw-bold.mb-1 #{admision.paciente.nombre} #{admision.paciente.apellido}
+            span.small.text-muted DNI #{admision.paciente.dni} · Internación ##{admision.id_admision}
+          if esEnfermeria
+            span.badge.text-bg-info Control de enfermería
+          else if esMedico
+            span.badge.text-bg-primary Evolución médica
+        hr.my-3
+        .row.g-3
+          .col-md-4
+            span.small.text-muted Alergias conocidas
+            p.fw-semibold.mb-0.text-danger= admision.paciente.alergias || 'Sin información registrada. Verificar.'
+          .col-md-4
+            span.small.text-muted Medicación habitual
+            p.fw-semibold.mb-0= admision.paciente.medicamentos_actuales || 'Sin información registrada.'
+          .col-md-4
+            span.small.text-muted Grupo sanguíneo
+            p.fw-semibold.mb-0= admision.paciente.grupo_sanguineo || 'No registrado'
+
+    form(action="/evaluaciones/nueva/" + admision.id_admision + "?return_to=" + encodeURIComponent(returnTo), method="POST", class="clinical-entry-form")
+      input(type="hidden", name="return_to", value=returnTo)
+      .card.border-0.shadow-sm.rounded-4.mb-4
+        .card-header.bg-white.border-0.p-4.pb-0
+          h5.fw-bold.mb-1 Identificación del registro
+          p.text-muted.small.mb-0 Cada envío crea un registro independiente. Médico y enfermería pueden registrar en distintos momentos; los controles anteriores no se reemplazan.
+        .card-body.p-4
+          .row.g-3
+            input(type="hidden", name="tipo_evaluacion", value=(esEnfermeria ? 'Enfermería' : 'Médica'))
+            .col-md-6
+              label.form-label.fw-semibold Tipo de registro
+              p.form-control-plaintext.fw-semibold.mb-0= esEnfermeria ? 'Control de enfermería' : 'Evolución médica'
+            .col-md-6
+              label.form-label.fw-semibold(for="id_medico") Médico referente de la internación
+              select.form-select#id_medico(name="id_medico", required)
+                option(value="", disabled, selected=!medicoReferenciaId) Seleccionar médico referente
+                each medico in medicos
+                  option(value=medico.id_medico, selected=Number(medicoReferenciaId)===Number(medico.id_medico)) #{medico.nombre} #{medico.apellido} · Matrícula #{medico.matricula}
+              .form-text La base heredada exige un médico asociado a cada registro. En enfermería se propone automáticamente el último médico referente de la internación; si es el primer control, elegí al profesional a cargo. La autoría del registro queda identificada por el usuario que inició sesión.
+
+      .card.border-0.shadow-sm.rounded-4.mb-4
+        .card-header.bg-white.border-0.p-4.pb-0
+          h5.fw-bold.mb-1 Antecedentes y seguridad del paciente
+          p.text-muted.small.mb-0 Registrá información confirmada y dejá constancia cuando un dato no esté disponible.
+        .card-body.p-4
           .row.g-3
             .col-md-6
-              label.form-label.fw-bold Tipo de Evaluación
-              select.form-select(name="tipo_evaluacion", required)
-                option(value="", disabled, selected) Seleccionar...
-                option(value="Enfermería") Control de Enfermería (Signos Vitales)
-                option(value="Médica") Evolución Médica
-            
+              label.form-label(for="contacto_emergencia_nombre") Contacto de emergencia
+              input.form-control#contacto_emergencia_nombre(type="text", name="contacto_emergencia_nombre", maxlength="255", placeholder="Nombre y vínculo")
             .col-md-6
-              label.form-label.fw-bold Profesional a cargo
-              select.form-select(name="id_medico")
-                option(value="", selected) Seleccionar (Opcional si es personal de enfermería general)
-                if medicos
-                  each medico in medicos
-                    option(value=medico.id_medico) #{medico.nombre} #{medico.apellido} - Mat. #{medico.matricula}
-            
+              label.form-label(for="contacto_emergencia_telefono") Teléfono del contacto
+              input.form-control#contacto_emergencia_telefono(type="tel", name="contacto_emergencia_telefono", maxlength="50", placeholder="Teléfono")
             .col-md-4
-              label.form-label.fw-bold Temperatura (°C)
-              input.form-control(type="number", step="0.1", name="temperatura", placeholder="Ej: 36.5")
-            
+              label.form-label(for="grupo_sanguineo") Grupo sanguíneo
+              select.form-select#grupo_sanguineo(name="grupo_sanguineo")
+                option(value="") Mantener / desconocido
+                each grupo in ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
+                  option(value=grupo, selected=admision.paciente.grupo_sanguineo===grupo)= grupo
             .col-md-4
-              label.form-label.fw-bold Presión Arterial
-              input.form-control(type="text", name="presion_arterial", placeholder="Ej: 120/80")
-            
+              label.form-label(for="alergias") Alergias conocidas
+              textarea.form-control#alergias(name="alergias", rows="3", maxlength="10000", placeholder="Alergias confirmadas o información pendiente")= admision.paciente.alergias || ''
             .col-md-4
-              label.form-label.fw-bold Frecuencia Cardíaca (lpm)
-              input.form-control(type="number", name="frecuencia_cardiaca", placeholder="Ej: 75")
-            
-            .col-md-6
-              label.form-label.fw-bold Frecuencia Respiratoria (rpm)
-              input.form-control(type="number", name="frecuencia_respiratoria", placeholder="Ej: 16")
-            
-            .col-md-6
-              label.form-label.fw-bold Saturación de Oxígeno (%)
-              input.form-control(type="number", name="saturacion_oxigeno", placeholder="Ej: 98")
-            
+              label.form-label(for="medicamentos_actuales") Medicación habitual referida
+              textarea.form-control#medicamentos_actuales(name="medicamentos_actuales", rows="3", maxlength="10000", placeholder="Medicamentos informados por el paciente")= admision.paciente.medicamentos_actuales || ''
+            .col-md-4
+              label.form-label(for="antecedentes_personales") Antecedentes personales
+              textarea.form-control#antecedentes_personales(name="antecedentes_personales", rows="3", maxlength="5000", placeholder="Enfermedades previas y antecedentes relevantes")
+            .col-md-4
+              label.form-label(for="antecedentes_quirurgicos") Antecedentes quirúrgicos
+              textarea.form-control#antecedentes_quirurgicos(name="antecedentes_quirurgicos", rows="3", maxlength="5000", placeholder="Cirugías previas y fechas si se conocen")
+            .col-md-4
+              label.form-label(for="antecedentes_familiares") Antecedentes familiares
+              textarea.form-control#antecedentes_familiares(name="antecedentes_familiares", rows="3", maxlength="5000", placeholder="Antecedentes familiares relevantes")
+
+      if esMedico
+        .card.border-0.shadow-sm.rounded-4.mb-4
+          .card-header.bg-white.border-0.p-4.pb-0
+            h5.fw-bold.mb-1 Historia clínica y evaluación médica
+            p.text-muted.small.mb-0 Esta información amplía la evolución médica y se guarda en los campos clínicos existentes de la evaluación.
+          .card-body.p-4
+            .row.g-3
+              .col-12
+                label.form-label.fw-semibold(for="motivo_evolucion") Motivo de evaluación / problema actual
+                textarea.form-control#motivo_evolucion(name="motivo_evolucion", rows="2", maxlength="3000", required=esMedico, placeholder="Motivo de la evaluación, cambios en el estado o problema que requiere seguimiento")
+              .col-12
+                label.form-label.fw-semibold(for="anamnesis") Anamnesis / enfermedad actual
+                textarea.form-control#anamnesis(name="anamnesis", rows="4", maxlength="7000", required=esMedico, placeholder="Inicio, evolución, síntomas, factores asociados, tratamientos previos y respuesta referida por el paciente")
+              .col-12
+                label.form-label.fw-semibold(for="examen_fisico") Examen físico y hallazgos objetivos
+                textarea.form-control#examen_fisico(name="examen_fisico", rows="4", maxlength="7000", required=esMedico, placeholder="Hallazgos relevantes por sistemas, estado general y evaluación objetiva")
+              .col-12
+                label.form-label.fw-semibold(for="diagnostico") Diagnóstico / impresión clínica
+                textarea.form-control#diagnostico(name="diagnostico", rows="3", maxlength="10000", required=esMedico, placeholder="Diagnóstico principal, diagnósticos asociados o impresión clínica")
+              .col-12
+                label.form-label.fw-semibold(for="estudios_procedimientos") Estudios complementarios, resultados y procedimientos
+                textarea.form-control#estudios_procedimientos(name="estudios_procedimientos", rows="3", maxlength="5000", placeholder="Estudios solicitados, resultados disponibles, radiografías, análisis, procedimientos o interconsultas")
+              .col-md-6
+                label.form-label.fw-semibold(for="pronostico") Pronóstico / evolución esperada
+                textarea.form-control#pronostico(name="pronostico", rows="3", maxlength="3000", placeholder="Pronóstico clínico, respuesta observada o aspectos a vigilar")
+              .col-md-6
+                label.form-label.fw-semibold(for="seguimiento") Seguimiento y próxima reevaluación
+                textarea.form-control#seguimiento(name="seguimiento", rows="3", maxlength="3000", placeholder="Controles pendientes, interconsultas y momento sugerido de reevaluación")
+
+      .card.border-0.shadow-sm.rounded-4.mb-4
+        .card-header.bg-white.border-0.p-4.pb-0
+          h5.fw-bold.mb-1= esEnfermeria ? 'Valoración y controles de enfermería' : 'Signos vitales y plan de atención'
+          p.text-muted.small.mb-0= esEnfermeria ? 'Registrá los controles realizados, el dolor, las intervenciones y la respuesta del paciente.' : 'Ingresá los signos disponibles y documentá el tratamiento o plan de cuidados indicado.'
+        .card-body.p-4
+          .row.g-3
+            .col-md-3
+              label.form-label(for="temperatura") Temperatura (°C)
+              input.form-control#temperatura(type="number", step="0.1", min="25", max="45", name="temperatura", placeholder="36.5")
+            .col-md-3
+              label.form-label(for="presion_arterial") Presión arterial
+              input.form-control#presion_arterial(type="text", name="presion_arterial", pattern="[0-9]{2,3}/[0-9]{2,3}", placeholder="120/80")
+            .col-md-2
+              label.form-label(for="frecuencia_cardiaca") Frecuencia cardíaca (lpm)
+              input.form-control#frecuencia_cardiaca(type="number", min="20", max="250", name="frecuencia_cardiaca", placeholder="75")
+            .col-md-2
+              label.form-label(for="frecuencia_respiratoria") Frecuencia respiratoria (rpm)
+              input.form-control#frecuencia_respiratoria(type="number", min="4", max="80", name="frecuencia_respiratoria", placeholder="16")
+            .col-md-2
+              label.form-label(for="saturacion_oxigeno") Saturación O₂ (%)
+              input.form-control#saturacion_oxigeno(type="number", min="0", max="100", name="saturacion_oxigeno", placeholder="98")
+            if esEnfermeria
+              .col-md-4
+                label.form-label(for="nivel_dolor") Valoración del dolor (0–10)
+                input.form-control#nivel_dolor(type="number", min="0", max="10", step="1", name="nivel_dolor", placeholder="0 a 10")
+                .form-text 0 representa ausencia de dolor y 10 el máximo referido.
+            if esEnfermeria
+              .col-12
+                label.form-label.fw-semibold(for="registro_medicacion") Medicación administrada u omitida
+                textarea.form-control#registro_medicacion(name="registro_medicacion", rows="3", maxlength="5000", placeholder="Medicamento, dosis, vía, hora y, si se omitió, motivo. Este campo deja constancia narrativa; no reemplaza una hoja electrónica de administración.")
             .col-12
-              label.form-label.fw-bold Observaciones y Notas de Evolución
-              textarea.form-control(name="observaciones", rows="4", required)
-          
-          .card-footer.bg-white.text-end.mt-4.pb-0.pe-0.border-0
-            a.btn.btn-secondary.me-2(href="/admisiones/detalles/" + admision.id_admision) Cancelar
-            button.btn.btn-primary(type="submit") Guardar Evaluación
+              label.form-label.fw-semibold(for="plan_cuidados")= esEnfermeria ? 'Plan de cuidados e intervenciones de enfermería' : 'Plan terapéutico e indicaciones'
+              textarea.form-control#plan_cuidados(name="plan_cuidados", rows="4", maxlength="10000", required, placeholder=(esEnfermeria ? 'Cuidados, intervenciones, frecuencia de controles y respuesta esperada' : 'Tratamiento, terapias, medidas generales, indicaciones y conducta a seguir'))
+            if esMedico
+              .col-12
+                label.form-label(for="tratamiento_farmacologico") Tratamiento farmacológico indicado (si corresponde)
+                textarea.form-control#tratamiento_farmacologico(name="tratamiento_farmacologico", rows="3", maxlength="5000", placeholder="Medicamento, dosis, vía, frecuencia y duración según prescripción")
+            .col-12
+              label.form-label.fw-semibold(for="observaciones")= esEnfermeria ? 'Observaciones del turno y respuesta del paciente' : 'Observaciones adicionales'
+              textarea.form-control#observaciones(name="observaciones", rows="4", maxlength="10000", required=esEnfermeria, placeholder=(esEnfermeria ? 'Estado general, síntomas, cambios observados, intervenciones realizadas y respuesta del paciente' : 'Datos adicionales relevantes que no estén incluidos en los campos anteriores'))
+            if esEnfermeria
+              .col-12
+                .alert.alert-info.py-2.mb-0
+                  i.fas.fa-info-circle.me-2(aria-hidden="true")
+                  | Para guardar un control de enfermería es obligatorio registrar al menos un signo vital, las observaciones y el plan de cuidados.
+
+      .d-flex.justify-content-end.gap-2.flex-wrap.mb-5
+        a.btn.btn-outline-secondary(href=returnTo) Cancelar
+        button.btn.btn-primary.btn-lg(type="submit")
+          i.fas.fa-floppy-disk.me-2(aria-hidden="true")
+          | Guardar #{esEnfermeria ? 'control de enfermería' : 'evolución clínica'}
