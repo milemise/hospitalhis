@@ -53,6 +53,8 @@ psql -U postgres -d tu_base_de_datos -f respaldo/hospital.sql
 Bash
 npm start
 El sistema estará disponible en http://localhost:3000/auth/login.
+<img width="1405" height="907" alt="image" src="https://github.com/user-attachments/assets/ee55d0e7-b290-4c52-aff8-add7f3b730ef" />
+
 
 🔐 Usuarios de Prueba (Roles RBAC)
 Para evaluar los distintos niveles de acceso y módulos del sistema, utiliza las siguientes credenciales de prueba incluidas en el backup:
