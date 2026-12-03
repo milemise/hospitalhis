@@ -494,13 +494,13 @@ El backup `hospital.sql` debe restaurarse previamente en la base PostgreSQL del 
 
 ## Alcance y consideraciones
 
-- El esquema suministrado corresponde a PostgreSQL. Las consignas académicas que mencionan MySQL/MariaDB no cambian el motor utilizado por esta implementación.
+Base de datos: PostgreSQL. El esquema SQL incluido en el proyecto está diseñado para este motor de base de datos.
 - El backup de evaluación contiene registros de ejemplo con algunas inconsistencias históricas entre cantidad de camas, tipo de habitación y ocupación. La aplicación conserva esos registros y valida la capacidad y compatibilidad para nuevas admisiones y traslados.
 - La tabla `evaluaciones` requiere `id_medico` y no contiene una FK independiente al usuario que registra el control. En los controles de enfermería, la identidad del usuario registrante se deja consignada en las observaciones; la trazabilidad estructurada por usuario requeriría ampliar el esquema.
 - La información de estudios, procedimientos y tratamiento se documenta en los campos clínicos existentes. El esquema no contiene entidades independientes para órdenes de laboratorio, prescripciones estructuradas ni administración de dosis por enfermería.
 - La identificación provisoria de personas ingresadas por emergencia se utiliza hasta confirmar la identidad y actualizar la ficha correspondiente.
 - La tabla `sessions` no tiene una FK declarada a `usuarios`; la sesión se administra mediante el identificador de sesión almacenado por el middleware.
-- El sistema es un desarrollo académico. Su utilización en un entorno asistencial real requeriría validación institucional, auditoría clínica estructurada, controles de acceso adicionales, protección CSRF, política CSP, copias de seguridad, anonimización de datos de prueba y revisión legal y técnica.
+
 
 ---
 
