@@ -241,9 +241,8 @@ El sistema utiliza una base de datos relacional PostgreSQL. El backup `hospital.
 
 ### Diagrama entidad-relación
 
-![Diagrama entidad-relación del HIS](docs/DER_HIS_PostgreSQL.png)
+<img width="1405" height="907" alt="Screenshot 2026-12-03 151143" src="https://github.com/user-attachments/assets/1e138fef-d8be-470c-8c2e-6c371a958c05" />
 
-[Ver diagrama en formato SVG](docs/DER_HIS_PostgreSQL.svg)
 
 ### Entidades principales
 
