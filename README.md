@@ -169,6 +169,7 @@ Restaurar previamente `hospital.sql` en la base de datos del entorno. No copiar 
 ### Conexión de sesiones y base de datos
 
 La aplicación conserva dos instancias Sequelize separadas: los modelos del HIS utilizan `models/sequelize.js`, mientras que `app.js` utiliza `config/db.js` para el almacén de sesiones. Esta separación es necesaria porque la tabla `sessions` del backup utiliza las columnas `createdAt` y `updatedAt` (camelCase), mientras que los modelos clínicos mantienen su convención de nombres. No renombres ni agregues columnas a `hospital.sql` para resolver este mapeo.
+<img width="1405" height="907" alt="Screenshot 2026-12-03 151143" src="https://github.com/user-attachments/assets/44cbd234-2602-4e95-8bc2-2fbde2145a0e" />
 
 ## Actualización de interfaz y gestión de camas
 
